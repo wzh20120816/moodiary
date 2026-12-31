@@ -2668,6 +2668,15 @@ class Translations$diary$zh {
 	/// zh: '天地图需要 Key'
 	String get mapTiandituNoKey => '天地图需要 Key';
 
+	/// zh: '高德地图'
+	String get mapSourceAmap => '高德地图';
+
+	/// zh: '高德地图 Key'
+	String get mapAmapKey => '高德地图 Key';
+
+	/// zh: '高德地图需要 Key'
+	String get mapAmapNoKey => '高德地图需要 Key';
+
 	/// zh: '地图加载失败'
 	String get mapLoadFailed => '地图加载失败';
 
