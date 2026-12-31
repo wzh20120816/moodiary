@@ -344,7 +344,9 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
     final source = MapTileSource.of(MoodiaryKVs.mapTileSource.get()!);
     final tiandituKey =
         ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
-    final showMap = mapAvailable(source, tiandituKey);
+    final amapKey =
+        ref.watch(secretKvProvider(MoodiarySecureKVs.amapKey)).value ?? '';
+    final showMap = mapAvailable(source, tiandituKey, amapKey);
     final others = <Place>[
       for (final p in ref.watch(placeControllerProvider).value ?? const [])
         if (p.id != widget.existing?.id) p,
@@ -371,7 +373,7 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
         crossAxisAlignment: .start,
         children: [
           if (showMap) ...[
-            _buildMap(source!, tiandituKey, others),
+            _buildMap(source!, tiandituKey, amapKey, others),
             const SizedBox(height: 4),
             MapAttribution(source: source, overlay: false),
             const SizedBox(height: 16),
@@ -444,6 +446,7 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
   Widget _buildMap(
     MapTileSource source,
     String tiandituKey,
+    String amapKey,
     List<Place> others,
   ) {
     final theme = context.theme;
@@ -475,6 +478,7 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
                 ...mapTileLayers(
                   source,
                   tiandituKey: tiandituKey,
+                  amapKey: amapKey,
                   retina: MediaQuery.devicePixelRatioOf(context) > 1,
                 ),
                 CircleLayer(
