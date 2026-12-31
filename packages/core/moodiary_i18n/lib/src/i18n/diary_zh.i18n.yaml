@@ -169,6 +169,9 @@ mapChooseSource: 选择地图源
 mapSourceTianditu: 天地图
 mapTiandituKey: 天地图 Key
 mapTiandituNoKey: 天地图需要 Key
+mapSourceAmap: 高德地图
+mapAmapKey: 高德地图 Key
+mapAmapNoKey: 高德地图需要 Key
 mapLoadFailed: 地图加载失败
 weatherFailed: 获取天气失败，请稍后重试
 weatherFetched: '已获取天气：{weather}'
