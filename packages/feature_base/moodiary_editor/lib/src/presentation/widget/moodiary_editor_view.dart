@@ -342,10 +342,21 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
 
   Future<List<DiaryLinkCandidate>> _linkCandidates(String query) async {
     final q = query.trim();
-    if (q.isEmpty) return const [];
-    final hits = await ref
-        .read(diaryRepositoryProvider)
-        .searchDiaries(query: q, limit: 12);
+    final repository = ref.read(diaryRepositoryProvider);
+    if (q.isEmpty) {
+      // Keep the suggestion list useful right after typing `[[`.
+      final page = await repository.browseDiaries(
+        const DiarySearchFilter(),
+        sort: DiarySort.timeDesc,
+        limit: 12,
+        offset: 0,
+      );
+      return [
+        for (final diary in page.page)
+          (id: diary.id, label: _candidateLabel(diary)),
+      ];
+    }
+    final hits = await repository.searchDiaries(query: q, limit: 12);
     return [
       for (final hit in hits)
         (id: hit.diary.id, label: _candidateLabel(hit.diary)),
