@@ -51,6 +51,7 @@ class _DesktopFootprintMapState extends ConsumerState<DesktopFootprintMap> {
               ),
               ref.read(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ??
                   '',
+              ref.read(secretKvProvider(MoodiarySecureKVs.amapKey)).value ?? '',
             )) {
           map.move(placeCoordinates(widget.active), 16);
         }
@@ -65,6 +66,8 @@ class _DesktopFootprintMapState extends ConsumerState<DesktopFootprintMap> {
     );
     final key =
         ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
+    final amapKey =
+        ref.watch(secretKvProvider(MoodiarySecureKVs.amapKey)).value ?? '';
     const markerSize = 52.0;
     const labelHeight = 24.0;
     final stats = ref.watch(placeFootprintsProvider).value;
@@ -83,11 +86,11 @@ class _DesktopFootprintMapState extends ConsumerState<DesktopFootprintMap> {
         onPressed: () => showMapSourcePicker(anchor),
       ),
     );
-    if (source == null || !mapAvailable(source, key)) {
+    if (source == null || !mapAvailable(source, key, amapKey)) {
       return MapCover(
         message: source == null
             ? context.l10n.diary.mapChooseSource
-            : context.l10n.diary.mapTiandituNoKey,
+            : mapMissingKeyMessage(context, source),
         actions: [
           if (source == null)
             for (final s in MapTileSource.values)
@@ -124,6 +127,7 @@ class _DesktopFootprintMapState extends ConsumerState<DesktopFootprintMap> {
             ...mapTileLayers(
               source,
               tiandituKey: key,
+              amapKey: amapKey,
               retina: MediaQuery.devicePixelRatioOf(context) > 1,
               onError: (_, _, _) {
                 if (!failed && mounted) {
