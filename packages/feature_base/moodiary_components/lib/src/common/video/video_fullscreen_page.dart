@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/services.dart' show DeviceOrientation;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_files/moodiary_files.dart';
@@ -286,12 +286,19 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
   }
 
   void _applyOrientation() {
-    if (_releaseOrientation != null || _exiting) return;
+    if (_exiting) return;
     final want = _orientationsForCurrentAspect();
     if (want == null) return;
     if (!_entryDone) {
       _pendingLock = want;
       return;
+    }
+    // The cover thumbnail can have a different aspect from the video, so the
+    // lock taken when the page opens must follow the real video geometry.
+    if (_releaseOrientation != null) {
+      if (_lockedTo != null && listEquals(_lockedTo, want)) return;
+      _releaseOrientation!.call();
+      _releaseOrientation = null;
     }
     _lockOrientation(want);
   }
