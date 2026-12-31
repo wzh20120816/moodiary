@@ -179,6 +179,9 @@ mapChooseSource: Choose a map source
 mapSourceTianditu: Tianditu
 mapTiandituKey: Tianditu key
 mapTiandituNoKey: Tianditu needs a key
+mapSourceAmap: AMap
+mapAmapKey: AMap key
+mapAmapNoKey: AMap needs a key
 mapLoadFailed: Map failed to load
 weatherFailed: Could not fetch the weather — try again later
 weatherFetched: 'Weather: {weather}'
