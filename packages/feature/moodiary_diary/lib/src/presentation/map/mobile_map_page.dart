@@ -97,9 +97,11 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
 
   bool get _mapAvailable {
     final source = MapTileSource.of(_source.value);
-    final key =
+    final tiandituKey =
         ref.read(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
-    return source != null && (source != .tianditu || key.isNotEmpty);
+    final amapKey =
+        ref.read(secretKvProvider(MoodiarySecureKVs.amapKey)).value ?? '';
+    return mapAvailable(source, tiandituKey, amapKey);
   }
 
   @override
@@ -257,8 +259,13 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
       _errorShown = false;
       _collapseIfUnavailable();
     });
+    ref.listen(secretKvProvider(MoodiarySecureKVs.amapKey), (_, _) {
+      _errorShown = false;
+      _collapseIfUnavailable();
+    });
     final async = ref.watch(footprintsProvider);
     final keyAsync = ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey));
+    final amapKeyAsync = ref.watch(secretKvProvider(MoodiarySecureKVs.amapKey));
     return PopScope(
       canPop: _expand.isDismissed,
       onPopInvokedWithResult: (didPop, _) {
@@ -267,7 +274,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
       child: MScaffold(
         appBar: async.hasValue ? null : _appBar(context),
         body: async.buildLoading(
-          data: (fps) => _buildBody(context, fps, keyAsync),
+          data: (fps) => _buildBody(context, fps, keyAsync, amapKeyAsync),
         ),
       ),
     );
@@ -280,6 +287,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
     BuildContext context,
     List<Footprint> fps,
     AsyncValue<String?> keyAsync,
+    AsyncValue<String?> amapKeyAsync,
   ) {
     final header = _appBar(context);
     if (fps.isEmpty) {
@@ -296,10 +304,11 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
       );
     }
 
-    final l10n = context.l10n;
+    final l10n = context.l10n.diary;
     final source = MapTileSource.of(_source.value);
     final tiandituKey = keyAsync.value ?? '';
-    final hasMap = mapAvailable(source, tiandituKey);
+    final amapKey = amapKeyAsync.value ?? '';
+    final hasMap = mapAvailable(source, tiandituKey, amapKey);
     final sorted = [...fps]
       ..sort((a, b) => b.stat.count.compareTo(a.stat.count));
 
@@ -312,7 +321,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
 
     final cover = switch (source) {
       null => MapCover(
-        message: l10n.diary.mapChooseSource,
+        message: l10n.mapChooseSource,
         actions: [
           for (final s in MapTileSource.values)
             MButton(
@@ -322,18 +331,21 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
             ),
         ],
       ),
-      _ when !hasMap && keyAsync.hasValue => MapCover(
-        message: l10n.diary.mapTiandituNoKey,
-        actions: [
-          Builder(
-            builder: (buttonContext) => MButton(
-              variant: .tonal,
-              label: l10n.diary.mapSource,
-              onPressed: () => showMapSourcePicker(buttonContext),
+      _ when !hasMap && keyAsync.hasValue && amapKeyAsync.hasValue =>
+        MapCover(
+          message: source == null
+              ? l10n.mapChooseSource
+              : mapMissingKeyMessage(context, source),
+          actions: [
+            Builder(
+              builder: (buttonContext) => MButton(
+                variant: .tonal,
+                label: l10n.mapSource,
+                onPressed: () => showMapSourcePicker(buttonContext),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       _ => null,
     };
 
@@ -347,7 +359,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
             Padding(
               padding: const .fromLTRB(20, 16, 20, 0),
               child: Text(
-                l10n.diary.mapPlaces,
+                l10n.mapPlaces,
                 style: context.theme.typography.titleSmall.emphasized.text,
               ),
             ),
@@ -359,6 +371,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
           fps,
           source: hasMap ? source : null,
           tiandituKey: tiandituKey,
+          amapKey: amapKey,
           cover: cover,
           headerBottom:
               MediaQuery.paddingOf(context).top +
@@ -373,6 +386,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
     List<Footprint> fps, {
     required MapTileSource? source,
     required String tiandituKey,
+    required String amapKey,
     required Widget? cover,
     required double headerBottom,
   }) {
@@ -401,6 +415,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
             ...mapTileLayers(
               source,
               tiandituKey: tiandituKey,
+              amapKey: amapKey,
               retina: MediaQuery.devicePixelRatioOf(context) > 1,
               onError: _onTileError,
             ),
@@ -491,7 +506,7 @@ class _CardControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = context.l10n.diary;
     return Positioned(
       top: 10,
       right: 10,
@@ -513,7 +528,7 @@ class _CardControls extends StatelessWidget {
                         tone: .overlay,
                         elevated: true,
                         size: 36,
-                        tooltip: l10n.diary.mapFitAll,
+                        tooltip: l10n.mapFitAll,
                         icon: const Icon(LucideIcons.scan),
                         onPressed: onReset,
                       ),
@@ -524,7 +539,7 @@ class _CardControls extends StatelessWidget {
               tone: .overlay,
               elevated: true,
               size: 36,
-              tooltip: l10n.diary.mapExpand,
+              tooltip: l10n.mapExpand,
               icon: const Icon(LucideIcons.maximize2),
               onPressed: onExpand,
             ),
@@ -550,7 +565,7 @@ class _ExpandedControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = context.l10n.diary;
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 8,
       left: 16,
@@ -576,12 +591,12 @@ class _ExpandedControls extends StatelessWidget {
                   items: [
                     MCircleButtonItem(
                       icon: const Icon(LucideIcons.scan),
-                      tooltip: l10n.diary.mapFitAll,
+                      tooltip: l10n.mapFitAll,
                       onPressed: onFitAll,
                     ),
                     MCircleButtonItem(
                       icon: const Icon(LucideIcons.layers),
-                      tooltip: l10n.diary.mapSource,
+                      tooltip: l10n.mapSource,
                       onPressed: () => showMapSourcePicker(buttonContext),
                     ),
                   ],
