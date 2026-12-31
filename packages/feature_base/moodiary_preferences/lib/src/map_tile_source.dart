@@ -4,18 +4,35 @@ import 'package:mui/mui.dart';
 
 enum MapTileSource {
   osm,
-  tianditu;
+  tianditu,
+  amap;
 
   static MapTileSource? of(String name) => values.asNameMap()[name];
 
   String label(BuildContext context) => switch (this) {
     osm => 'OpenStreetMap',
     tianditu => context.l10n.diary.mapSourceTianditu,
+    amap => context.l10n.diary.mapSourceAmap,
   };
 }
 
-bool mapAvailable(MapTileSource? source, String tiandituKey) =>
-    source != null && (source != .tianditu || tiandituKey.isNotEmpty);
+bool mapAvailable(
+  MapTileSource? source,
+  String tiandituKey,
+  String amapKey,
+) =>
+    source != null &&
+    switch (source) {
+      .osm => true,
+      .tianditu => tiandituKey.isNotEmpty,
+      .amap => amapKey.isNotEmpty,
+    };
+
+String mapMissingKeyMessage(BuildContext context, MapTileSource source) =>
+    switch (source) {
+      .amap => context.l10n.diary.mapAmapNoKey,
+      _ => context.l10n.diary.mapTiandituNoKey,
+    };
 
 Future<void> showMapSourcePicker(BuildContext context) async {
   final current = MapTileSource.of(MoodiaryKVs.mapTileSource.get()!);
