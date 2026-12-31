@@ -1023,6 +1023,9 @@ class _Translations$diary$en implements Translations$diary$zh {
 	@override String get mapSourceTianditu => 'Tianditu';
 	@override String get mapTiandituKey => 'Tianditu key';
 	@override String get mapTiandituNoKey => 'Tianditu needs a key';
+	@override String get mapSourceAmap => 'AMap';
+	@override String get mapAmapKey => 'AMap key';
+	@override String get mapAmapNoKey => 'AMap needs a key';
 	@override String get mapLoadFailed => 'Map failed to load';
 	@override String get weatherFailed => 'Could not fetch the weather — try again later';
 	@override String weatherFetched({required Object weather}) => 'Weather: ${weather}';
