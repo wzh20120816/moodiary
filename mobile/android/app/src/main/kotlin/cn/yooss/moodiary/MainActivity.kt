@@ -3,6 +3,7 @@ package cn.yooss.moodiary
 import android.media.MediaCodecList
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.renderer.FlutterRenderer
 
@@ -14,6 +15,8 @@ class MainActivity : FlutterFragmentActivity() {
       FlutterRenderer.debugForceSurfaceProducerGlTextures = true
     }
     super.onCreate(savedInstanceState)
+    // Block screenshots and screen recordings of diary content.
+    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
   }
 
   private val hasHiSiliconAvcDecoder: Boolean by lazy {
