@@ -15,7 +15,6 @@ enum MoodiaryKVs<T extends Object> {
   desktopMediaGrid<int>(defaultValue: 1),
   desktopLockMinutes<int>(defaultValue: 5),
   desktopLockOnSleep<bool>(defaultValue: true),
-  desktopCloseToTray<bool>(defaultValue: false),
 
   firstStart<bool>(defaultValue: true),
 
@@ -205,6 +204,8 @@ enum MoodiarySecureKVs {
   qweatherKey,
 
   tiandituKey,
+
+  amapKey,
 
   mcpToken;
 
