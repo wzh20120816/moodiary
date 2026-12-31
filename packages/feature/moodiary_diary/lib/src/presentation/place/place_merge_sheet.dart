@@ -86,10 +86,12 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
     final source = MapTileSource.of(MoodiaryKVs.mapTileSource.get()!);
     final tiandituKey =
         ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
+    final amapKey =
+        ref.watch(secretKvProvider(MoodiarySecureKVs.amapKey)).value ?? '';
 
     return ListenableBuilder(
       listenable: _controller,
-      child: _buildChoices(source, tiandituKey),
+      child: _buildChoices(source, tiandituKey, amapKey),
       builder: (context, child) =>
           MSheetScaffold<({String keptId, String name})>(
             icon: LucideIcons.merge,
@@ -120,7 +122,7 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
                   errorText: _nameEdited && _finalName.isEmpty
                       ? context.l10n.diary.placeNameEmpty
                       : null,
-                  autofocus: !mapAvailable(source, tiandituKey),
+                  autofocus: !mapAvailable(source, tiandituKey, amapKey),
                   textInputAction: .done,
                   onChanged: (_) {
                     if (!_nameEdited) setState(() => _nameEdited = true);
@@ -151,9 +153,13 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
     );
   }
 
-  Widget _buildChoices(MapTileSource? source, String tiandituKey) {
+  Widget _buildChoices(
+    MapTileSource? source,
+    String tiandituKey,
+    String amapKey,
+  ) {
     final colors = context.theme.colors;
-    final showMap = mapAvailable(source, tiandituKey);
+    final showMap = mapAvailable(source, tiandituKey, amapKey);
     final footprints = ref.watch(placeFootprintsProvider).value ?? const {};
     final kept = widget.candidates.firstWhere((place) => place.id == _keptId);
     return Column(
@@ -161,7 +167,7 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
       crossAxisAlignment: .stretch,
       children: [
         if (showMap) ...[
-          _buildMap(source!, tiandituKey),
+          _buildMap(source!, tiandituKey, amapKey),
           const SizedBox(height: 12),
         ],
         MFormSection(context.l10n.diary.placeMergeKeepLabel),
@@ -215,7 +221,7 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
     return '$countLabel · $distanceLabel';
   }
 
-  Widget _buildMap(MapTileSource source, String tiandituKey) {
+  Widget _buildMap(MapTileSource source, String tiandituKey, String amapKey) {
     final theme = context.theme;
     final kept = widget.candidates.firstWhere((p) => p.id == _keptId);
     final others = widget.candidates.where((p) => p.id != _keptId);
@@ -247,6 +253,7 @@ class _PlaceMergeSheetState extends ConsumerState<_PlaceMergeSheet> {
                 ...mapTileLayers(
                   source,
                   tiandituKey: tiandituKey,
+                  amapKey: amapKey,
                   retina: MediaQuery.devicePixelRatioOf(context) > 1,
                 ),
                 if (theme.density.mode == .pointer)
