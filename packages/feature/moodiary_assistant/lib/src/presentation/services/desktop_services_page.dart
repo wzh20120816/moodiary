@@ -63,6 +63,11 @@ class DesktopServicesPage extends ConsumerWidget {
                     kv: .tiandituKey,
                     title: context.l10n.diary.mapTiandituKey,
                   ),
+                if (source == .amap)
+                  _DesktopSecretTile(
+                    kv: .amapKey,
+                    title: context.l10n.diary.mapAmapKey,
+                  ),
               ],
             ),
           ],
