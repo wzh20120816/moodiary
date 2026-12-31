@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 const _tiandituAttribution = '天地图 GS (2026) 4921号';
 const _osmAttribution = '© OpenStreetMap contributors';
+const _amapAttribution = '© 高德地图';
 
 const _tiandituVec =
     'https://t{s}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={tk}';
@@ -17,6 +18,7 @@ const _userAgentPackageName = 'cn.yooss.moodiary';
 List<Widget> mapTileLayers(
   MapTileSource source, {
   required String tiandituKey,
+  required String amapKey,
   required bool retina,
   ErrorTileCallBack? onError,
 }) => switch (source) {
@@ -49,6 +51,22 @@ List<Widget> mapTileLayers(
         ),
       ),
   ],
+  .amap => [
+    _OwnedTileLayer(
+      key: const ValueKey(MapTileSource.amap),
+      builder: (provider) => TileLayer(
+        urlTemplate:
+            'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}&key={key}',
+        tileProvider: provider,
+        subdomains: const ['1', '2', '3', '4'],
+        additionalOptions: {'key': amapKey},
+        userAgentPackageName: _userAgentPackageName,
+        maxNativeZoom: 18,
+        retinaMode: retina,
+        errorTileCallback: onError,
+      ),
+    ),
+  ],
 };
 
 class _OwnedTileLayer extends StatefulWidget {
@@ -78,6 +96,7 @@ class MapAttribution extends StatelessWidget {
     final (label, url) = switch (source) {
       .osm => (_osmAttribution, 'https://www.openstreetmap.org/copyright'),
       .tianditu => (_tiandituAttribution, 'https://www.tianditu.gov.cn/'),
+      .amap => (_amapAttribution, 'https://www.amap.com/'),
     };
     void open() => launchUrl(Uri.parse(url), mode: .externalApplication);
     if (overlay) return MOverlayLabel(label: label, onTap: open);
