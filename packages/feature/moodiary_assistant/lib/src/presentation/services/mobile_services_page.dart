@@ -99,6 +99,11 @@ class _MapSection extends ConsumerWidget {
                 kv: .tiandituKey,
                 title: context.l10n.diary.mapTiandituKey,
               ),
+            if (source == .amap)
+              _SecretKvTile(
+                kv: .amapKey,
+                title: context.l10n.diary.mapAmapKey,
+              ),
           ],
         ),
       ],
