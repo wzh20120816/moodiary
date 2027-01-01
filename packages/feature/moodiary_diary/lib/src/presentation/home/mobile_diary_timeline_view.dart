@@ -20,6 +20,7 @@ class MobileDiaryTimelineView extends ConsumerStatefulWidget {
   final MRefreshCallback? onRefresh;
   final bool refreshEnabled;
   final MRefreshLabels? refreshLabels;
+  final bool hideContent;
 
   const MobileDiaryTimelineView({
     super.key,
@@ -27,6 +28,7 @@ class MobileDiaryTimelineView extends ConsumerStatefulWidget {
     this.onRefresh,
     this.refreshEnabled = true,
     this.refreshLabels,
+    this.hideContent = false,
   });
 
   @override
@@ -105,6 +107,7 @@ class _MobileDiaryTimelineViewState
                 month: month.month,
                 count: monthCounts?[month.month],
                 height: headerHeight,
+                hidden: widget.hideContent,
               ),
             );
             final list = SliverList.builder(
@@ -144,6 +147,7 @@ class _MobileDiaryTimelineViewState
                       syncState: syncState,
                       selecting: selecting,
                       selected: selected,
+                      hideContent: widget.hideContent,
                       onTap: selecting
                           ? () => selNotifier.toggle(diary.id)
                           : () => openDiaryDetail(context, diary.id),
@@ -208,11 +212,13 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
   final DateTime month;
   final int? count;
   final double height;
+  final bool hidden;
 
   const _MonthHeaderDelegate({
     required this.month,
     required this.count,
     required this.height,
+    this.hidden = false,
   });
 
   @override
@@ -223,11 +229,14 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      _MonthHeader(month: month, count: count, height: height);
+      _MonthHeader(month: month, count: count, height: height, hidden: hidden);
 
   @override
   bool shouldRebuild(covariant _MonthHeaderDelegate old) =>
-      old.month != month || old.count != count || old.height != height;
+      old.month != month ||
+      old.count != count ||
+      old.height != height ||
+      old.hidden != hidden;
 }
 
 // Read the theme in a child: a parent rebuild in the same frame can skip
@@ -236,11 +245,13 @@ class _MonthHeader extends StatelessWidget {
   final DateTime month;
   final int? count;
   final double height;
+  final bool hidden;
 
   const _MonthHeader({
     required this.month,
     required this.count,
     required this.height,
+    this.hidden = false,
   });
 
   @override
@@ -266,13 +277,19 @@ class _MonthHeader extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  TimeFormat.monthTitle(month),
+                  hidden
+                      ? maskHomeText(TimeFormat.monthTitle(month))
+                      : TimeFormat.monthTitle(month),
                   style: context.theme.typography.titleSmall.emphasized.text,
                 ),
                 if (count != null) ...[
                   const SizedBox(width: 8),
                   Text(
-                    context.l10n.diary.timelineMonthCount(count: count!),
+                    hidden
+                        ? maskHomeText(
+                            context.l10n.diary.timelineMonthCount(count: count!),
+                          )
+                        : context.l10n.diary.timelineMonthCount(count: count!),
                     style: context.theme.typography.labelSmall.textMuted
                         .copyWith(fontFeatures: const [.tabularFigures()]),
                   ),

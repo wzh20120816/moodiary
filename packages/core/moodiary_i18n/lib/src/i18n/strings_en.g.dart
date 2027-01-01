@@ -839,6 +839,8 @@ class _Translations$diary$en implements Translations$diary$zh {
 	@override String get graphFit => 'Fit';
 	@override String get tabViewEmpty => 'Nothing here yet';
 	@override String get pageViewModeButton => 'View mode';
+	@override String get showContent => 'Show content';
+	@override String get hideContent => 'Hide content';
 	@override String get categoryNoCategory => 'No category';
 	@override String get allCategories => 'All categories';
 	@override String get allTags => 'All tags';
@@ -2663,6 +2665,15 @@ class _Translations$editor$toolbar$en implements Translations$editor$toolbar$zh 
 	@override String get divider => 'Divider';
 	@override String get view => 'View';
 	@override String get width => 'Width';
+	@override String get display => 'Display';
+	@override String get displayLarge => 'Large';
+	@override String get displayThumbnail => 'Thumbnail';
+	@override String get displayText => 'Text';
+	@override String get viewImage => 'View image';
+	@override String get viewVideo => 'View video';
+	@override String get viewMedia => 'View photos/videos';
+	@override String mediaCount({required Object images, required Object videos}) =>
+		' ($images photos, $videos videos)';
 	@override String get originalSize => 'Original size';
 	@override String get original => 'Original';
 	@override String get moveUp => 'Move up';

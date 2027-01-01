@@ -17,6 +17,7 @@ class MobileDiaryFeedView extends ConsumerStatefulWidget {
   final MRefreshCallback? onRefresh;
   final bool refreshEnabled;
   final MRefreshLabels? refreshLabels;
+  final bool hideContent;
 
   const MobileDiaryFeedView({
     super.key,
@@ -24,6 +25,7 @@ class MobileDiaryFeedView extends ConsumerStatefulWidget {
     this.onRefresh,
     this.refreshEnabled = true,
     this.refreshLabels,
+    this.hideContent = false,
   });
 
   @override
@@ -98,6 +100,7 @@ class _MobileDiaryFeedViewState extends ConsumerState<MobileDiaryFeedView>
                       syncState: syncState,
                       selecting: selecting,
                       selected: selected,
+                      hideContent: widget.hideContent,
                       onTap: selecting
                           ? () => selNotifier.toggle(diary.id)
                           : () => openDiaryDetail(context, diary.id),

@@ -34,6 +34,7 @@ enum EditorCommand {
   setMediaWidth,
   previewMediaWidth,
   setMediaName,
+  setMediaDisplay,
   moveBlockUp,
   moveBlockDown,
   deleteBlock,

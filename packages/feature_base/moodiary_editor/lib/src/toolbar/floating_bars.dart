@@ -350,3 +350,63 @@ class TableMenuBar extends StatelessWidget {
     );
   }
 }
+
+class DisplayModePicker extends StatelessWidget {
+  final String current;
+  final ValueChanged<String> onPick;
+
+  const DisplayModePicker({
+    super.key,
+    required this.current,
+    required this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final typo = context.theme.typography;
+    final colors = context.theme.colors;
+    final options = [
+      ('large', l10n.editor.toolbar.displayLarge),
+      ('thumbnail', l10n.editor.toolbar.displayThumbnail),
+      ('text', l10n.editor.toolbar.displayText),
+    ];
+    return FloatingCard(
+      padding: const .all(12),
+      child: Column(
+        mainAxisSize: .min,
+        crossAxisAlignment: .stretch,
+        children: [
+          Text(
+            l10n.editor.toolbar.display,
+            style: typo.labelLarge.text,
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: Row(
+              spacing: 4,
+              children: [
+                for (final (mode, label) in options)
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: MuiShape.decoration(
+                        color: colors.fillSubtle,
+                        borderRadius: .circular(context.theme.radii.sm),
+                      ),
+                      child: MSegment(
+                        selected: current == mode,
+                        onTap: () => onPick(mode),
+                        semanticLabel: label,
+                        child: MSegmentText(label, style: typo.labelLarge.text),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

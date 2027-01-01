@@ -85,11 +85,21 @@ class Schema {
       ),
       'image': NodeSpec(
         leaf: true,
-        attrs: {'src': null, 'name': null, 'widthPercent': null},
+        attrs: {
+          'src': null,
+          'name': null,
+          'widthPercent': null,
+          'displayMode': null,
+        },
       ),
       'video': NodeSpec(
         leaf: true,
-        attrs: {'src': null, 'name': null, 'widthPercent': null},
+        attrs: {
+          'src': null,
+          'name': null,
+          'widthPercent': null,
+          'displayMode': null,
+        },
       ),
       'audio': NodeSpec(leaf: true, attrs: {'src': null, 'name': null}),
       'attachment': NodeSpec(

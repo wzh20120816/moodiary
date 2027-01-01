@@ -5,6 +5,8 @@ graphBack: Back to diaries
 graphFit: Fit
 tabViewEmpty: Nothing here yet
 pageViewModeButton: View mode
+showContent: Show content
+hideContent: Hide content
 categoryNoCategory: No category
 allCategories: All categories
 allTags: All tags

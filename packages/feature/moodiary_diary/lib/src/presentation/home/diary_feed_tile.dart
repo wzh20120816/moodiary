@@ -24,6 +24,7 @@ class DiaryFeedTile extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool selecting;
   final bool selected;
+  final bool hideContent;
 
   const DiaryFeedTile({
     super.key,
@@ -35,6 +36,7 @@ class DiaryFeedTile extends StatelessWidget {
     this.onLongPress,
     this.selecting = false,
     this.selected = false,
+    this.hideContent = false,
   });
 
   @override
@@ -50,6 +52,7 @@ class DiaryFeedTile extends StatelessWidget {
             heading: diary.heading,
             body: diary.contentPreview,
             maxLines: hasMedia ? 4 : 6,
+            hidden: hideContent,
           )
         : null;
     final markOnMedia = hasMedia && (singleWithText || !hasText);
@@ -68,6 +71,7 @@ class DiaryFeedTile extends StatelessWidget {
                 width: _kSingleThumbSize,
                 pending: pending,
                 inset: _kCardPad,
+                hidden: hideContent,
               ),
             ),
           ],
@@ -82,6 +86,7 @@ class DiaryFeedTile extends StatelessWidget {
             pending: pending,
             photoOnly: !hasText,
             inset: _kCardPad,
+            hidden: hideContent,
           ),
       ],
       DiaryCardMeta(
@@ -90,6 +95,7 @@ class DiaryFeedTile extends StatelessWidget {
         place: place,
         syncState: syncState,
         showMood: true,
+        hidden: hideContent,
       ),
     ];
     if (selecting && !markOnMedia) {
@@ -118,6 +124,7 @@ class _FeedMedia extends StatelessWidget {
   final double? aspect;
   final bool photoOnly;
   final double inset;
+  final bool hidden;
 
   const _FeedMedia({
     required this.media,
@@ -126,6 +133,7 @@ class _FeedMedia extends StatelessWidget {
     required this.pending,
     required this.photoOnly,
     required this.inset,
+    required this.hidden,
   });
 
   @override
@@ -155,6 +163,7 @@ class _FeedMedia extends StatelessWidget {
                 pending: pending,
                 moreCount: index == 2 ? moreCount : 0,
                 inset: inset,
+                hidden: hidden,
               ),
             ),
         ],
@@ -174,6 +183,7 @@ class _FeedMedia extends StatelessWidget {
           width: width,
           pending: pending,
           inset: inset,
+          hidden: hidden,
         ),
       );
     }
@@ -196,6 +206,7 @@ class _FeedMedia extends StatelessWidget {
                   width: colWidth,
                   pending: pending,
                   inset: inset,
+                  hidden: hidden,
                 ),
               ),
           ],
@@ -227,6 +238,7 @@ class _FeedMedia extends StatelessWidget {
                 width: leftWidth,
                 pending: pending,
                 borderRadius: .zero,
+                hidden: hidden,
               ),
             ),
             Expanded(
@@ -240,6 +252,7 @@ class _FeedMedia extends StatelessWidget {
                       width: rightWidth,
                       pending: pending,
                       borderRadius: .zero,
+                      hidden: hidden,
                     ),
                   ),
                   Expanded(
@@ -249,6 +262,7 @@ class _FeedMedia extends StatelessWidget {
                       pending: pending,
                       moreCount: moreCount,
                       borderRadius: .zero,
+                      hidden: hidden,
                     ),
                   ),
                 ],

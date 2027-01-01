@@ -2186,6 +2186,12 @@ class Translations$diary$zh {
 	/// zh: '视图模式'
 	String get pageViewModeButton => '视图模式';
 
+	/// zh: '显示内容'
+	String get showContent => '显示内容';
+
+	/// zh: '隐藏内容'
+	String get hideContent => '隐藏内容';
+
 	/// zh: '无分类'
 	String get categoryNoCategory => '无分类';
 
@@ -6804,6 +6810,31 @@ class Translations$editor$toolbar$zh {
 
 	/// zh: '宽度'
 	String get width => '宽度';
+
+	/// zh: '展示方式'
+	String get display => '展示方式';
+
+	/// zh: '大图'
+	String get displayLarge => '大图';
+
+	/// zh: '缩略图'
+	String get displayThumbnail => '缩略图';
+
+	/// zh: '文字'
+	String get displayText => '文字';
+
+	/// zh: '查看图片'
+	String get viewImage => '查看图片';
+
+	/// zh: '查看视频'
+	String get viewVideo => '查看视频';
+
+	/// zh: '查看图片/视频'
+	String get viewMedia => '查看图片/视频';
+
+	/// zh: '（图片 {images}，视频 {videos}）'
+	String mediaCount({required Object images, required Object videos}) =>
+		'（图片 $images，视频 $videos）';
 
 	/// zh: '原始大小'
 	String get originalSize => '原始大小';

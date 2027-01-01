@@ -40,6 +40,7 @@ class DiaryHomePage extends ConsumerStatefulWidget {
 class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
   Map<String, Tag> _lastTags = const {};
   bool _deleting = false;
+  bool _contentHidden = true;
 
   Future<MRefreshOutcome?> _pullToSync() async {
     final result = await triggerManualSync(
@@ -120,12 +121,14 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
           onRefresh: onRefresh,
           refreshEnabled: enabled,
           refreshLabels: labels,
+          hideContent: _contentHidden,
         ),
         .feed => MobileDiaryFeedView(
           filter: filter,
           onRefresh: onRefresh,
           refreshEnabled: enabled,
           refreshLabels: labels,
+          hideContent: _contentHidden,
         ),
       },
     );
@@ -221,6 +224,15 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
             }),
             onPressed: () => MobileViewModeSheet.show(buttonContext),
           ),
+        ),
+        MIconButton(
+          tooltip: _contentHidden
+              ? context.l10n.diary.showContent
+              : context.l10n.diary.hideContent,
+          icon: Icon(
+            _contentHidden ? LucideIcons.eyeOff : LucideIcons.eye,
+          ),
+          onPressed: () => setState(() => _contentHidden = !_contentHidden),
         ),
       ],
     );

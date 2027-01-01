@@ -44,6 +44,14 @@ toolbar:
   divider: 分割线
   view: 查看
   width: 宽度
+  display: 展示方式
+  displayLarge: 大图
+  displayThumbnail: 缩略图
+  displayText: 文字
+  viewImage: 查看图片
+  viewVideo: 查看视频
+  viewMedia: 查看图片/视频
+  mediaCount: '（图片 {images}，视频 {videos}）'
   originalSize: 原始大小
   original: 原始
   moveUp: 上移

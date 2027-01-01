@@ -30,11 +30,14 @@ class MVideoPlaybackController {
     required this.portFactory,
     double? initialAspect,
     this.autoPlay = true,
-  }) {
-    if (initialAspect != null && initialAspect > 0) {
+  }) : _preferredAspect = initialAspect != null && initialAspect > 0
+           ? initialAspect
+           : null {
+    final aspect = _preferredAspect;
+    if (aspect != null) {
       geometry.value = VideoGeometry(
         generation: 0,
-        naturalAspect: initialAspect,
+        naturalAspect: aspect,
       );
     }
   }
@@ -42,6 +45,7 @@ class MVideoPlaybackController {
   final VideoSource source;
   final bool autoPlay;
   final VideoPlaybackPortFactory portFactory;
+  final double? _preferredAspect;
 
   final state = ValueNotifier<VideoPlaybackState>(const VideoIdle());
   final progress = ValueNotifier<VideoProgress>(.zero);
@@ -317,7 +321,9 @@ class MVideoPlaybackController {
     if (!s.isInitialized) return;
 
     if (s.duration > Duration.zero) _lastDuration = s.duration;
-    final aspect = s.displayAspect;
+    // Cover thumbnails come from a display frame; the port can report the
+    // pre-rotation size, which would flip or stretch landscape videos.
+    final aspect = _preferredAspect ?? s.displayAspect;
     if (aspect != null && geometry.value.naturalAspect != aspect) {
       geometry.value = VideoGeometry(
         generation: _generation,

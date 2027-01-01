@@ -1,13 +1,20 @@
 part of 'editor_widget.dart';
 
 class _MediaPlayback extends ChangeNotifier {
-  _MediaPlayback(this.host, this.type, this.name, this.source) {
+  _MediaPlayback(
+    this.host,
+    this.type,
+    this.name,
+    this.source, {
+    this.poster,
+  }) {
     unawaited(_initialize());
   }
 
   final MoodiaryEditorHost host;
   final String type, name;
   final Future<({String path, String mime})?> source;
+  final Future<({String path, String mime})?>? poster;
   MVideoPlaybackController? video;
   components.AudioPlaybackController? audio;
   bool disposed = false;
@@ -37,12 +44,32 @@ class _MediaPlayback extends ChangeNotifier {
       }
     } else {
       final path = resolved.path;
+      double? aspect;
+      ({String path, String mime})? posterSource;
+      if (poster case final pending?) {
+        try {
+          posterSource = await pending;
+        } catch (_) {}
+      }
+      if (disposed) return;
+      if (posterSource != null) {
+        try {
+          final probe = await host._imageProbe(filePath: posterSource.path);
+          if (!disposed && probe.width > 0 && probe.height > 0) {
+            aspect = probe.width / probe.height;
+          }
+        } catch (error, stack) {
+          _log('video cover probe failed', error: error, stack: stack);
+        }
+      }
+      if (disposed) return;
       final controller = video = MVideoPlaybackController(
         source: VideoSource.fromPath(path),
         portFactory:
             host._videoPortFactory ??
             (throw StateError('Missing video playback port factory')),
         autoPlay: false,
+        initialAspect: aspect,
       );
       controller.state.addListener(_updated);
       controller.geometry.addListener(_updated);
@@ -210,6 +237,9 @@ extension _HostMedia on MoodiaryEditorHost {
         view.node.type,
         view.node.attrs['src'] as String? ?? '',
         _resolveMedia(view.node),
+        poster: view.node.type == 'video'
+            ? _resolveMedia(view.node, poster: true)
+            : null,
       ),
     );
     entry.views++;

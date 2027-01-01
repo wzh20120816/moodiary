@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### 新增内容
+
+- 首页默认隐藏日记文字、日期、地点与媒体封面，点击右上角眼睛图标可切换显示
+- 编辑器图片和视频支持大图、缩略图和文字三种展示方式；相邻的文字媒体会自动合并为“查看图片/视频”，并注明图片和视频数量
+
+### 问题修复
+
+- 修复横屏视频在内嵌卡片和全屏播放时被拉伸或方向错误的问题，优先使用视频封面缩略图的真实宽高比
+- 修复前次视频横屏修复无效的问题，编辑器内联视频同样采用封面宽高比
+
+---
+
+### What's New
+
+- Home now hides diary text, dates, places and media covers by default; tap the eye button at the top right to reveal them
+- Images and videos in the editor support large, thumbnail and text display modes; adjacent text-mode media merge into a single “View photos/videos” label with image and video counts
+
+### Bug Fixes
+
+- Fixed landscape videos being stretched or rotated in inline cards and fullscreen playback by preferring the cover thumbnail's display aspect ratio
+- Fixed the previous landscape video fix not taking effect; inline editor videos now use the cover aspect ratio as well
+
 ## [2.10.1] - 2026-12-01
 
 > [!NOTE]

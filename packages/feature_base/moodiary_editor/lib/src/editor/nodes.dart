@@ -28,6 +28,47 @@ class _MediaNodeState extends State<_MediaNode> {
   MVideoPlaybackController? get _video => _playback?.video;
   components.AudioPlaybackController? get _audio => _playback?.audio;
   String get _name => widget.view.node.attrs['src'] as String? ?? '';
+  String get _displayMode {
+    final value = widget.view.node.attrs['displayMode'];
+    if (value == 'thumbnail' || value == 'text') return value as String;
+    return 'large';
+  }
+
+  bool _isTextMedia(ft.Node node) =>
+      (node.type == 'image' || node.type == 'video') &&
+      node.attrs['displayMode'] == 'text';
+
+  ({int images, int videos, bool first}) _textGroup() {
+    final node = widget.view.node, type = node.type;
+    final fallback = (
+      images: type == 'image' ? 1 : 0,
+      videos: type == 'video' ? 1 : 0,
+      first: true,
+    );
+    final resolved = widget.host.editor.state.doc.resolve(widget.view.position);
+    final parent = resolved.parent;
+    final index = resolved.index();
+    if (index < 0 ||
+        index >= parent.childCount ||
+        !identical(parent.child(index), node)) {
+      return fallback;
+    }
+    var start = index, end = index;
+    while (start > 0 && _isTextMedia(parent.child(start - 1))) {
+      start--;
+    }
+    while (end + 1 < parent.childCount &&
+        _isTextMedia(parent.child(end + 1))) {
+      end++;
+    }
+    var images = 0, videos = 0;
+    for (var i = start; i <= end; i++) {
+      final sibling = parent.child(i);
+      if (sibling.type == 'image') images++;
+      if (sibling.type == 'video') videos++;
+    }
+    return (images: images, videos: videos, first: index == start);
+  }
   bool _controls = true;
   Timer? _hide;
   @override
@@ -86,6 +127,11 @@ class _MediaNodeState extends State<_MediaNode> {
       if (widget.view.node.type == 'image') {
         widget.host.previewImage(widget.view.position);
       }
+      if (widget.view.node.type == 'video' &&
+          _displayMode != 'large' &&
+          _playback != null) {
+        unawaited(_fullscreen());
+      }
       if (widget.view.node.type == 'attachment') {
         widget.host._configuration.onAttachmentTap?.call(
           _name,
@@ -135,7 +181,12 @@ class _MediaNodeState extends State<_MediaNode> {
     _imageFrame = null;
   }
 
-  Widget _image(String path, {BoxFit fit = BoxFit.contain}) {
+  Widget _image(
+    String path, {
+    BoxFit fit = BoxFit.contain,
+    double? width,
+    double? height,
+  }) {
     if (_imagePath != path) {
       _detachImage();
       try {
@@ -145,7 +196,7 @@ class _MediaNodeState extends State<_MediaNode> {
             ? NetworkImage(path)
             : FastImage(path, tier: FastImageTier.m);
       } on FormatException {
-        return _missing(LucideIcons.image);
+        return _missing(LucideIcons.image, width: width, height: height);
       }
       _imagePath = path;
       if (widget.view.node.type == 'image') {
@@ -169,32 +220,112 @@ class _MediaNodeState extends State<_MediaNode> {
     }
     return Image(
       image: _imageProvider!,
-      width: widget.view.width,
-      height: widget.view.node.type == 'image'
-          ? widget.host.estimateNodeHeight(widget.view.node, widget.view.width)
-          : null,
+      width: width ?? widget.view.width,
+      height:
+          height ??
+          (widget.view.node.type == 'image'
+              ? widget.host.estimateNodeHeight(
+                  widget.view.node,
+                  widget.view.width,
+                )
+              : null),
       fit: fit,
       frameBuilder: (context, child, frame, synchronous) =>
-          frame == null ? _missing(LucideIcons.image) : child,
-      errorBuilder: (_, _, _) => _missing(LucideIcons.image),
+          frame == null
+          ? _missing(LucideIcons.image, width: width, height: height)
+          : child,
+      errorBuilder: (_, _, _) =>
+          _missing(LucideIcons.image, width: width, height: height),
     );
   }
 
-  Widget _missing(IconData icon) => SizedBox(
-    width: widget.view.width,
-    height: widget.view.node.type == 'image'
-        ? widget.host.estimateNodeHeight(widget.view.node, widget.view.width)
-        : widget.view.width * 2 / 3,
+  Widget _missing(IconData icon, {double? width, double? height}) => SizedBox(
+    width: width ?? widget.view.width,
+    height:
+        height ??
+        (widget.view.node.type == 'image'
+            ? widget.host.estimateNodeHeight(widget.view.node, widget.view.width)
+            : widget.view.width * 2 / 3),
     child: ColoredBox(
       color: context.theme.colors.fill,
       child: Icon(icon, color: context.theme.colors.textMuted),
     ),
   );
+
+  Widget _textChip(BuildContext context, String type, String label) {
+    final theme = context.theme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: MuiShape.decoration(
+        color: theme.colors.fillSubtle,
+        side: BorderSide(color: theme.colors.border),
+        borderRadius: theme.containerBorderRadius(.group),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            type == 'image' ? LucideIcons.image : LucideIcons.video,
+            size: 16,
+            color: theme.colors.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.typography.labelLarge.text,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _videoThumb(BuildContext context) {
+    final colors = context.theme.colors;
+    return SizedBox.square(
+      dimension: 96,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          FutureBuilder<({String path, String mime})?>(
+            future: _poster,
+            initialData: widget.host._mediaSources.get((_name, true)),
+            builder: (context, poster) => poster.data == null
+                ? ColoredBox(color: colors.fill)
+                : _image(
+                    poster.data!.path,
+                    fit: BoxFit.cover,
+                    width: 96,
+                    height: 96,
+                  ),
+          ),
+          Center(
+            child: Icon(
+              LucideIcons.play,
+              size: 28,
+              color: colors.onMedia,
+              shadows: [
+                Shadow(
+                  color: colors.scrim.withValues(alpha: 0.55),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.host._imageChanges,
-    builder: (context, _) => _build(context),
-  );
+  Widget build(BuildContext context) {
+    final listenable = _displayMode == 'text'
+        ? Listenable.merge([widget.host._imageChanges, widget.host.editor])
+        : widget.host._imageChanges;
+    return ListenableBuilder(
+      listenable: listenable,
+      builder: (context, _) => _build(context),
+    );
+  }
 
   Widget _build(
     BuildContext context,
@@ -205,10 +336,46 @@ class _MediaNodeState extends State<_MediaNode> {
     builder: (context, snapshot) {
       final path = snapshot.data?.path;
       final type = widget.view.node.type;
+      final mode = _displayMode;
+      if ((type == 'image' || type == 'video') && mode == 'text') {
+        final group = _textGroup();
+        if (!group.first) return const SizedBox.shrink();
+        final t = context.l10n.editor.toolbar;
+        final label = group.images + group.videos <= 1
+            ? (type == 'image' ? t.viewImage : t.viewVideo)
+            : '${t.viewMedia}${t.mediaCount(images: group.images, videos: group.videos)}';
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _select,
+            child: _textChip(context, type, label),
+          ),
+        );
+      }
       Widget child;
       if (type == 'image') {
-        child = path == null ? _missing(LucideIcons.image) : _image(path);
+        child = path == null
+            ? _missing(
+                LucideIcons.image,
+                width: mode == 'thumbnail' ? 96 : null,
+                height: mode == 'thumbnail' ? 96 : null,
+              )
+            : mode == 'thumbnail'
+            ? SizedBox.square(
+                dimension: 96,
+                child: _image(
+                  path,
+                  fit: BoxFit.cover,
+                  width: 96,
+                  height: 96,
+                ),
+              )
+            : _image(path);
       } else if (type == 'video') {
+        if (mode == 'thumbnail') {
+          child = _videoThumb(context);
+        } else {
         final video = _video,
             port = video?.port,
             ratio = (_video?.geometry.value.naturalAspect ?? 16 / 9).clamp(
@@ -257,6 +424,7 @@ class _MediaNodeState extends State<_MediaNode> {
             ],
           ),
         );
+        }
       } else if (type == 'audio') {
         child = _audioControls(path);
       } else {

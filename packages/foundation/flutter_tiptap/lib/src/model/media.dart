@@ -40,9 +40,23 @@ Map<String, Object?>? _normalizeNodeAttrs(
     if (attrs.containsKey('widthPercent')) {
       attrs['widthPercent'] = clampWidthPercent(attrs['widthPercent']);
     }
+    final displayMode = attrs['displayMode'];
+    if (displayMode != 'large' &&
+        displayMode != 'thumbnail' &&
+        displayMode != 'text') {
+      attrs['displayMode'] = null;
+    }
   } else if (type == 'audio' || type == 'video') {
     final filename = attrs.remove('filename');
     if (filename is String) attrs['src'] ??= filename;
+    if (type == 'video') {
+      final displayMode = attrs['displayMode'];
+      if (displayMode != 'large' &&
+          displayMode != 'thumbnail' &&
+          displayMode != 'text') {
+        attrs['displayMode'] = null;
+      }
+    }
   } else if (type == referenceNodeType) {
     attrs.remove('mentionSuggestionChar');
   }
@@ -102,6 +116,17 @@ extension _MediaHelpers on EditorCommands {
       } else if (name == 'setMediaName' && isMediaNode(node)) {
         final value = (args['name'] as String? ?? '').trim();
         tr.step(AttrStep(selection.from, 'name', value.isEmpty ? null : value));
+      } else if (name == 'setMediaDisplay' && isResizableMedia(node)) {
+        final mode = args['mode'];
+        if (mode == 'large' || mode == 'thumbnail' || mode == 'text') {
+          tr.step(
+            AttrStep(
+              selection.from,
+              'displayMode',
+              mode == 'large' ? null : mode,
+            ),
+          );
+        }
       }
     }
   }

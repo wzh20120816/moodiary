@@ -40,6 +40,7 @@ class DiaryTimelineTile extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool selecting;
   final bool selected;
+  final bool hideContent;
 
   const DiaryTimelineTile({
     super.key,
@@ -57,6 +58,7 @@ class DiaryTimelineTile extends StatelessWidget {
     this.onLongPress,
     this.selecting = false,
     this.selected = false,
+    this.hideContent = false,
   });
 
   @override
@@ -79,6 +81,7 @@ class DiaryTimelineTile extends StatelessWidget {
           heading: diary.heading,
           body: diary.contentPreview,
           maxLines: 5,
+          hidden: hideContent,
         ),
       if (media.isNotEmpty)
         _TimelineMedia(
@@ -86,12 +89,14 @@ class DiaryTimelineTile extends StatelessWidget {
           moreCount: diary.moreVisualCount,
           aspect: diary.aspect,
           pending: syncState == .syncing,
+          hidden: hideContent,
         ),
       DiaryCardMeta(
         diary: diary,
         stamp: TimeFormat.clock(stamp),
         place: place,
         syncState: syncState,
+        hidden: hideContent,
       ),
     ];
     if (selecting) {
@@ -132,7 +137,10 @@ class DiaryTimelineTile extends StatelessWidget {
               child: dayStart
                   ? Padding(
                       padding: const .only(top: _kFramePadV),
-                      child: _DateColumn(stamp: stamp),
+                      child: _DateColumn(
+                        stamp: stamp,
+                        hidden: hideContent,
+                      ),
                     )
                   : null,
             ),
@@ -165,8 +173,9 @@ class DiaryTimelineTile extends StatelessWidget {
 
 class _DateColumn extends StatelessWidget {
   final DateTime stamp;
+  final bool hidden;
 
-  const _DateColumn({required this.stamp});
+  const _DateColumn({required this.stamp, this.hidden = false});
 
   @override
   Widget build(BuildContext context) {
@@ -175,14 +184,16 @@ class _DateColumn extends StatelessWidget {
       crossAxisAlignment: .end,
       children: [
         Text(
-          '${stamp.day}',
+          hidden ? maskHomeText('${stamp.day}') : '${stamp.day}',
           style: typo.titleMedium.emphasized.text.copyWith(
             height: 1.05,
             fontFeatures: const [.tabularFigures()],
           ),
         ),
         Text(
-          TimeFormat.weekdayShort(stamp),
+          hidden
+              ? maskHomeText(TimeFormat.weekdayShort(stamp))
+              : TimeFormat.weekdayShort(stamp),
           maxLines: 1,
           overflow: .clip,
           style: typo.labelSmall.textMuted.copyWith(height: 1.1),
@@ -197,12 +208,14 @@ class _TimelineMedia extends StatelessWidget {
   final int moreCount;
   final bool pending;
   final double? aspect;
+  final bool hidden;
 
   const _TimelineMedia({
     required this.media,
     required this.moreCount,
     required this.aspect,
     required this.pending,
+    required this.hidden,
   });
 
   @override
@@ -224,6 +237,7 @@ class _TimelineMedia extends StatelessWidget {
               width: cellWidth,
               pending: pending,
               inset: _kFramePadH,
+              hidden: hidden,
             ),
           );
         }
@@ -236,6 +250,7 @@ class _TimelineMedia extends StatelessWidget {
             width: width,
             pending: pending,
             inset: _kFramePadH,
+            hidden: hidden,
           ),
         );
       }
@@ -256,6 +271,7 @@ class _TimelineMedia extends StatelessWidget {
                 pending: pending,
                 moreCount: index == 2 ? moreCount : 0,
                 inset: _kFramePadH,
+                hidden: hidden,
               ),
             ),
         ],

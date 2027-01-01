@@ -44,6 +44,14 @@ toolbar:
   divider: Divider
   view: View
   width: Width
+  display: Display
+  displayLarge: Large
+  displayThumbnail: Thumbnail
+  displayText: Text
+  viewImage: View image
+  viewVideo: View video
+  viewMedia: View photos/videos
+  mediaCount: ' ({images} photos, {videos} videos)'
   originalSize: Original size
   original: Original
   moveUp: Move up

@@ -271,6 +271,7 @@ class TiptapHtmlCodec {
             'src': src,
             'name': _value(el, 'data-name') ?? _value(el, 'alt'),
             'widthPercent': _width(el),
+            'displayMode': _value(el, 'data-display-mode'),
           },
         ),
       ];
@@ -284,6 +285,8 @@ class TiptapHtmlCodec {
             'src': _value(el, 'data-src'),
             'name': _value(el, 'data-name'),
             if (kind == 'video') 'widthPercent': _width(el),
+            if (kind == 'video')
+              'displayMode': _value(el, 'data-display-mode'),
           },
         ),
       ];
@@ -631,9 +634,9 @@ class TiptapHtmlCodec {
       'codeBlock' =>
         '<pre><code${_attrs({'class': a['language'] == null ? null : 'language-${a['language']}'})}>${_text(node.textContent)}</code></pre>',
       'image' =>
-        '<img${_attrs({'src': a['src'], 'data-name': a['name'], 'alt': a['name'], 'data-width-percent': a['widthPercent']})}>',
+        '<img${_attrs({'src': a['src'], 'data-name': a['name'], 'alt': a['name'], 'data-width-percent': a['widthPercent'], 'data-display-mode': a['displayMode']})}>',
       'video' || 'audio' =>
-        '<div${_attrs({'data-media': node.type, 'data-src': a['src'], 'data-name': a['name'], 'data-width-percent': a['widthPercent']})}></div>',
+        '<div${_attrs({'data-media': node.type, 'data-src': a['src'], 'data-name': a['name'], 'data-width-percent': a['widthPercent'], 'data-display-mode': a['displayMode']})}></div>',
       'attachment' =>
         '<div${_attrs({'data-type': 'attachment', 'data-src': a['src'], 'data-name': a['name'], 'data-mime': a['mime'], 'data-size': a['size']})}>${_text((a['name'] ?? a['src'] ?? '').toString())}</div>',
       referenceNodeType =>

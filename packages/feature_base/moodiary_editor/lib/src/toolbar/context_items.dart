@@ -5,7 +5,7 @@ import 'editor_state.dart';
 import 'panel_parts.dart';
 import 'toolbar_button.dart';
 
-enum ToolbarPopover { width, divider, table }
+enum ToolbarPopover { width, display, divider, table }
 
 enum ToolbarContextKind {
   none,
@@ -48,6 +48,12 @@ ToolbarContext buildToolbarContext(
     () => onTogglePopover(.width),
     pressed: popover == .width,
   );
+  Widget display() => button(
+    LucideIcons.layoutTemplate,
+    l10n.editor.toolbar.display,
+    () => onTogglePopover(.display),
+    pressed: popover == .display,
+  );
   final moveAndDelete = [
     button(
       LucideIcons.arrowUp,
@@ -85,11 +91,13 @@ ToolbarContext buildToolbarContext(
         () => exec(.previewImage),
       ),
       width(),
+      display(),
       ...moveAndDelete,
     ],
     .video => [
       nameChip(LucideIcons.video, l10n.editor.toolbar.video),
       width(),
+      display(),
       ...moveAndDelete,
     ],
     .audio => [

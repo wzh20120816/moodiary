@@ -68,6 +68,7 @@ class EditorCommands {
         );
       case 'setMediaWidth':
       case 'setMediaName':
+      case 'setMediaDisplay':
         _setMediaAttrs(tr, name, args);
       case 'deleteBlock':
         _deleteSelectedBlock(state, tr);

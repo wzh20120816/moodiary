@@ -102,6 +102,7 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
     }
     final popover = switch (_popover) {
       .width when s.nodeType == .image || s.nodeType == .video => _popover,
+      .display when s.nodeType == .image || s.nodeType == .video => _popover,
       .divider when s.nodeType == .horizontalRule => _popover,
       .table when s.inTable => _popover,
       _ => null,
@@ -274,6 +275,12 @@ class _EditorToolbarHostState extends State<EditorToolbarHost> {
           current: percent is num ? percent.toInt() : null,
           onPreview: (p) => _exec(.previewMediaWidth, {'percent': p}),
           onPick: (p) => _exec(.setMediaWidth, {'percent': p}),
+        );
+      case .display:
+        final mode = s.node?.attrs['displayMode'];
+        return DisplayModePicker(
+          current: mode is String ? mode : 'large',
+          onPick: (mode) => _exec(.setMediaDisplay, {'mode': mode}),
         );
       case .divider:
         return DividerPicker(

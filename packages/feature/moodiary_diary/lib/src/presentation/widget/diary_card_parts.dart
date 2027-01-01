@@ -1,8 +1,13 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:fast_image/fast_image.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_diary/src/presentation/widget/diary_tile_frame.dart';
 import 'package:moodiary_files/moodiary_files.dart';
 import 'package:moodiary_models/moodiary_models.dart';
+
+String maskHomeText(String value) =>
+    value.isEmpty ? value : value.replaceAll(RegExp(r'[^\n]'), '*');
 
 class DiaryMediaCell extends StatelessWidget {
   final DiaryVisualMedia media;
@@ -11,6 +16,7 @@ class DiaryMediaCell extends StatelessWidget {
   final int moreCount;
   final BorderRadius? borderRadius;
   final double inset;
+  final bool hidden;
 
   const DiaryMediaCell(
     this.media, {
@@ -20,6 +26,7 @@ class DiaryMediaCell extends StatelessWidget {
     this.moreCount = 0,
     this.borderRadius,
     this.inset = 0,
+    this.hidden = false,
   });
 
   @override
@@ -38,23 +45,47 @@ class DiaryMediaCell extends StatelessWidget {
           MuiRadius.of(context) ?? context.theme.containerBorderRadius(.group),
           inset,
         );
+    final image = Image(
+      key: ValueKey('$path#$pending'),
+      image: FastImage(
+        path,
+        tier: isVideo ? null : FastImageTier.fit(decodeWidth),
+        decodeWidth: isVideo ? decodeWidth : null,
+      ),
+      fit: .cover,
+      gaplessPlayback: true,
+      errorBuilder: (context, _, _) => pending
+          ? const SizedBox.shrink()
+          : Icon(LucideIcons.imageOff, color: colors.textMuted),
+    );
     final content = Stack(
       fit: .expand,
       children: [
         ColoredBox(color: colors.fill),
-        Image(
-          key: ValueKey('$path#$pending'),
-          image: FastImage(
-            path,
-            tier: isVideo ? null : FastImageTier.fit(decodeWidth),
-            decodeWidth: isVideo ? decodeWidth : null,
+        if (hidden)
+          ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: image,
+          )
+        else
+          image,
+        if (hidden)
+          ColoredBox(
+            color: colors.scrim.withValues(alpha: 0.28),
+            child: Center(
+              child: Icon(
+                LucideIcons.eyeOff,
+                size: 22,
+                color: context.theme.colors.onMedia,
+                shadows: [
+                  Shadow(
+                    color: colors.scrim.withValues(alpha: 0.55),
+                    blurRadius: 8,
+                  ),
+                ],
+              ),
+            ),
           ),
-          fit: .cover,
-          gaplessPlayback: true,
-          errorBuilder: (context, _, _) => pending
-              ? const SizedBox.shrink()
-              : Icon(LucideIcons.imageOff, color: colors.textMuted),
-        ),
         if (isVideo)
           Positioned(
             left: 6,
@@ -77,7 +108,7 @@ class DiaryMediaCell extends StatelessWidget {
             color: colors.scrim.withValues(alpha: 0.44),
             child: Center(
               child: Text(
-                '+$moreCount',
+                hidden ? maskHomeText('+$moreCount') : '+$moreCount',
                 style: context.theme.typography.labelLarge.emphasized.onMedia,
               ),
             ),
@@ -95,6 +126,7 @@ class DiaryCardMeta extends StatelessWidget {
   final Place? place;
   final DiaryCardSyncState syncState;
   final bool showMood;
+  final bool hidden;
 
   const DiaryCardMeta({
     super.key,
@@ -103,6 +135,7 @@ class DiaryCardMeta extends StatelessWidget {
     required this.place,
     required this.syncState,
     this.showMood = false,
+    this.hidden = false,
   });
 
   @override
@@ -115,8 +148,10 @@ class DiaryCardMeta extends StatelessWidget {
     final placeName = place?.name.trim() ?? '';
     const separator = ' · ';
 
+    String mask(String value) => hidden ? maskHomeText(value) : value;
+
     Widget text(String value) =>
-        Text(value, style: style, maxLines: 1, overflow: .ellipsis);
+        Text(mask(value), style: style, maxLines: 1, overflow: .ellipsis);
 
     Widget attachment(IconData icon, int count) => Row(
       mainAxisSize: .min,
@@ -140,7 +175,7 @@ class DiaryCardMeta extends StatelessWidget {
               : Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: stamp),
+                      TextSpan(text: mask(stamp)),
                       const TextSpan(text: separator),
                       WidgetSpan(
                         alignment: .middle,
@@ -153,9 +188,9 @@ class DiaryCardMeta extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (temp.isNotEmpty) TextSpan(text: '$temp°'),
+                      if (temp.isNotEmpty) TextSpan(text: '${mask(temp)}°'),
                       if (placeName.isNotEmpty)
-                        TextSpan(text: '$separator$placeName'),
+                        TextSpan(text: '$separator${mask(placeName)}'),
                     ],
                   ),
                   style: style,
@@ -183,12 +218,14 @@ class DiaryPreviewText extends StatelessWidget {
   final String heading;
   final String body;
   final int maxLines;
+  final bool hidden;
 
   const DiaryPreviewText({
     super.key,
     required this.heading,
     required this.body,
     required this.maxLines,
+    this.hidden = false,
   }) : assert(maxLines > 0);
 
   static TextStyle headingStyleOf(BuildContext context) =>
@@ -201,12 +238,14 @@ class DiaryPreviewText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasHeading = heading.isNotEmpty;
-    final hasBody = body.isNotEmpty;
+    final shownHeading = hidden ? maskHomeText(heading) : heading;
+    final shownBody = hidden ? maskHomeText(body) : body;
+    final hasHeading = shownHeading.isNotEmpty;
+    final hasBody = shownBody.isNotEmpty;
     if (!hasHeading && !hasBody) return const SizedBox.shrink();
     if (!hasHeading) {
       return Text(
-        body,
+        shownBody,
         maxLines: maxLines,
         overflow: .ellipsis,
         style: bodyStyleOf(context),
@@ -214,7 +253,7 @@ class DiaryPreviewText extends StatelessWidget {
     }
     if (!hasBody || maxLines == 1) {
       return Text(
-        heading,
+        shownHeading,
         maxLines: maxLines.clamp(1, 2),
         overflow: .ellipsis,
         style: headingStyleOf(context),
@@ -226,13 +265,13 @@ class DiaryPreviewText extends StatelessWidget {
       spacing: 2,
       children: [
         Text(
-          heading,
+          shownHeading,
           maxLines: 1,
           overflow: .ellipsis,
           style: headingStyleOf(context),
         ),
         Text(
-          body,
+          shownBody,
           maxLines: maxLines - 1,
           overflow: .ellipsis,
           style: bodyStyleOf(context, dimmed: true),
