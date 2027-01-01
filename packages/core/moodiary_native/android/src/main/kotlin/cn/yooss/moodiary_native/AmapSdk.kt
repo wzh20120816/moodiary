@@ -170,7 +170,7 @@ internal class AmapSdk(
     override fun onActivityDestroyed(activity: Activity) = Unit
 }
 
-private class AmapPlatformView(
+internal class AmapPlatformView(
     private val context: Context,
     private val viewId: Int,
     messenger: BinaryMessenger,
@@ -308,7 +308,7 @@ private class AmapPlatformView(
             zoom.toFloat(),
         )
         if (durationMillis > 0) {
-            amap.animateCamera(update, durationMillis)
+            amap.animateCamera(update, durationMillis, null)
         } else {
             amap.moveCamera(update)
         }

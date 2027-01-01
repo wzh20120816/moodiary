@@ -42,9 +42,7 @@ class WeatherRepository {
     }
     final temperature = data['temperature'];
     final value = temperature is Map ? temperature['value'] : null;
-    final temp = value is num
-        ? value.round().toString()
-        : value?.toString();
+    final temp = value is num ? value.round().toString() : value?.toString();
     return (
       weather: DiaryWeather(icon: icon, temp: temp, text: text),
       failure: null,

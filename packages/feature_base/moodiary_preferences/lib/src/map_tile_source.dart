@@ -16,11 +16,7 @@ enum MapTileSource {
   };
 }
 
-bool mapAvailable(
-  MapTileSource? source,
-  String tiandituKey,
-  String amapKey,
-) =>
+bool mapAvailable(MapTileSource? source, String tiandituKey, String amapKey) =>
     source != null &&
     switch (source) {
       .osm => true,

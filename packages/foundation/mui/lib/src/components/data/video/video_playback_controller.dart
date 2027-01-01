@@ -35,10 +35,7 @@ class MVideoPlaybackController {
            : null {
     final aspect = _preferredAspect;
     if (aspect != null) {
-      geometry.value = VideoGeometry(
-        generation: 0,
-        naturalAspect: aspect,
-      );
+      geometry.value = VideoGeometry(generation: 0, naturalAspect: aspect);
     }
   }
 

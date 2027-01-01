@@ -55,8 +55,7 @@ List<Widget> mapTileLayers(
     _OwnedTileLayer(
       key: const ValueKey(MapTileSource.amap),
       builder: (provider) => TileLayer(
-        urlTemplate:
-            'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}&key={key}',
+        urlTemplate: 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}&key={key}',
         tileProvider: provider,
         subdomains: const ['1', '2', '3', '4'],
         additionalOptions: {'key': amapKey},

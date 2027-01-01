@@ -229,9 +229,7 @@ class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
           tooltip: _contentHidden
               ? context.l10n.diary.showContent
               : context.l10n.diary.hideContent,
-          icon: Icon(
-            _contentHidden ? LucideIcons.eyeOff : LucideIcons.eye,
-          ),
+          icon: Icon(_contentHidden ? LucideIcons.eyeOff : LucideIcons.eye),
           onPressed: () => setState(() => _contentHidden = !_contentHidden),
         ),
       ],

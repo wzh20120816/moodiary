@@ -1,13 +1,7 @@
 part of 'editor_widget.dart';
 
 class _MediaPlayback extends ChangeNotifier {
-  _MediaPlayback(
-    this.host,
-    this.type,
-    this.name,
-    this.source, {
-    this.poster,
-  }) {
+  _MediaPlayback(this.host, this.type, this.name, this.source, {this.poster}) {
     unawaited(_initialize());
   }
 

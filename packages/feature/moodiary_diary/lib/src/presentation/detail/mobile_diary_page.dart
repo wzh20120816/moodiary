@@ -484,9 +484,7 @@ class _MobileDiaryPageState extends ConsumerState<MobileDiaryPage>
           Navigator.of(sheetContext).pop();
           unawaited(
             Navigator.of(context).push(
-              MPageRoute<void>(
-                builder: (_) => DiaryHistoryPage(diary: diary),
-              ),
+              MPageRoute<void>(builder: (_) => DiaryHistoryPage(diary: diary)),
             ),
           );
         },

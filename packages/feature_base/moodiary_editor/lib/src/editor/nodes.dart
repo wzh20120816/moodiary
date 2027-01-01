@@ -57,8 +57,7 @@ class _MediaNodeState extends State<_MediaNode> {
     while (start > 0 && _isTextMedia(parent.child(start - 1))) {
       start--;
     }
-    while (end + 1 < parent.childCount &&
-        _isTextMedia(parent.child(end + 1))) {
+    while (end + 1 < parent.childCount && _isTextMedia(parent.child(end + 1))) {
       end++;
     }
     var images = 0, videos = 0;
@@ -69,6 +68,7 @@ class _MediaNodeState extends State<_MediaNode> {
     }
     return (images: images, videos: videos, first: index == start);
   }
+
   bool _controls = true;
   Timer? _hide;
   @override
@@ -230,8 +230,7 @@ class _MediaNodeState extends State<_MediaNode> {
                 )
               : null),
       fit: fit,
-      frameBuilder: (context, child, frame, synchronous) =>
-          frame == null
+      frameBuilder: (context, child, frame, synchronous) => frame == null
           ? _missing(LucideIcons.image, width: width, height: height)
           : child,
       errorBuilder: (_, _, _) =>
@@ -244,7 +243,10 @@ class _MediaNodeState extends State<_MediaNode> {
     height:
         height ??
         (widget.view.node.type == 'image'
-            ? widget.host.estimateNodeHeight(widget.view.node, widget.view.width)
+            ? widget.host.estimateNodeHeight(
+                widget.view.node,
+                widget.view.width,
+              )
             : widget.view.width * 2 / 3),
     child: ColoredBox(
       color: context.theme.colors.fill,
@@ -370,66 +372,61 @@ class _MediaNodeState extends State<_MediaNode> {
             : mode == 'thumbnail'
             ? SizedBox.square(
                 dimension: 96,
-                child: _image(
-                  path,
-                  fit: BoxFit.cover,
-                  width: 96,
-                  height: 96,
-                ),
+                child: _image(path, fit: BoxFit.cover, width: 96, height: 96),
               )
             : _image(path);
       } else if (type == 'video') {
         if (mode == 'thumbnail') {
           child = _videoThumb(context);
         } else {
-        final video = _video,
-            port = video?.port,
-            ratio = (_video?.geometry.value.naturalAspect ?? 16 / 9).clamp(
-              4 / 5,
-              16 / 9,
-            ),
-            width = math.min(widget.view.width, 480 * ratio);
-        child = SizedBox(
-          width: width,
-          height: width / ratio,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              FutureBuilder<({String path, String mime})?>(
-                future: _poster,
-                initialData: widget.host._mediaSources.get((_name, true)),
-                builder: (context, poster) => poster.data == null
-                    ? ColoredBox(color: context.theme.colors.fill)
-                    : _image(poster.data!.path, fit: BoxFit.cover),
+          final video = _video,
+              port = video?.port,
+              ratio = (_video?.geometry.value.naturalAspect ?? 16 / 9).clamp(
+                4 / 5,
+                16 / 9,
               ),
-              if (port != null && video!.state.value.isInitialized)
-                Center(
-                  child: AspectRatio(
-                    aspectRatio: video.geometry.value.naturalAspect ?? ratio,
-                    child: Consumer(
-                      builder: (context, ref, _) => ref.watch(
-                        components.videoSurfaceBuilderProvider,
-                      )(port),
+              width = math.min(widget.view.width, 480 * ratio);
+          child = SizedBox(
+            width: width,
+            height: width / ratio,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                FutureBuilder<({String path, String mime})?>(
+                  future: _poster,
+                  initialData: widget.host._mediaSources.get((_name, true)),
+                  builder: (context, poster) => poster.data == null
+                      ? ColoredBox(color: context.theme.colors.fill)
+                      : _image(poster.data!.path, fit: BoxFit.cover),
+                ),
+                if (port != null && video!.state.value.isInitialized)
+                  Center(
+                    child: AspectRatio(
+                      aspectRatio: video.geometry.value.naturalAspect ?? ratio,
+                      child: Consumer(
+                        builder: (context, ref, _) => ref.watch(
+                          components.videoSurfaceBuilderProvider,
+                        )(port),
+                      ),
                     ),
                   ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    _select();
+                    _keepControls();
+                  },
                 ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  _select();
-                  _keepControls();
-                },
-              ),
-              if (_controls)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: _videoControls(video),
-                ),
-            ],
-          ),
-        );
+                if (_controls)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _videoControls(video),
+                  ),
+              ],
+            ),
+          );
         }
       } else if (type == 'audio') {
         child = _audioControls(path);

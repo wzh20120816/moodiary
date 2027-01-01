@@ -285,8 +285,7 @@ class TiptapHtmlCodec {
             'src': _value(el, 'data-src'),
             'name': _value(el, 'data-name'),
             if (kind == 'video') 'widthPercent': _width(el),
-            if (kind == 'video')
-              'displayMode': _value(el, 'data-display-mode'),
+            if (kind == 'video') 'displayMode': _value(el, 'data-display-mode'),
           },
         ),
       ];

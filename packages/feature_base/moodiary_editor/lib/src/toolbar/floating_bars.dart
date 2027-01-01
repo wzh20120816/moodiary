@@ -377,10 +377,7 @@ class DisplayModePicker extends StatelessWidget {
         mainAxisSize: .min,
         crossAxisAlignment: .stretch,
         children: [
-          Text(
-            l10n.editor.toolbar.display,
-            style: typo.labelLarge.text,
-          ),
+          Text(l10n.editor.toolbar.display, style: typo.labelLarge.text),
           const SizedBox(height: 8),
           SizedBox(
             height: 36,
