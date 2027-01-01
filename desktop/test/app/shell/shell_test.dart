@@ -1038,7 +1038,7 @@ void main() {
     expect(metadata.weatherCode, '307');
     await tester.tap(find.byType(MoodGlyph));
     await tester.pumpAndSettle();
-    expect(find.byType(MoodGlyph), findsNWidgets(6));
+    expect(find.byType(MoodGlyph), findsNWidgets(DiaryMood.values.length + 1));
     expect(find.text(l10n.diary.clearMood), findsOneWidget);
     await tester.tap(find.text(l10n.common.moodGreat));
     await tester.pumpAndSettle();

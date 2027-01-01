@@ -77,14 +77,19 @@ void main() {
           'widthPercent': 1,
         },
       }).attrs,
-      {'src': 'a', 'name': 'old', 'widthPercent': 25},
+      {'src': 'a', 'name': 'old', 'widthPercent': 25, 'displayMode': null},
     );
     expect(
       schema.fromJson({
         'type': 'video',
         'attrs': {'filename': 'old.mp4'},
       }).attrs,
-      {'src': 'old.mp4', 'name': null, 'widthPercent': null},
+      {
+        'src': 'old.mp4',
+        'name': null,
+        'widthPercent': null,
+        'displayMode': null,
+      },
     );
     expect(
       schema.fromJson({

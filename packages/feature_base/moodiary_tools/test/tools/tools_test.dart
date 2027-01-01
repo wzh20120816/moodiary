@@ -1042,11 +1042,13 @@ void main() {
       final moods = stats['moods'] as Map;
       expect(moods['diariesWithoutMood'], 1);
       expect(moods['distribution'], {
-        'awful': 0,
-        'bad': 1,
-        'okay': 0,
-        'good': 1,
-        'great': 1,
+        for (final mood in DiaryMood.values)
+          mood.name:
+              mood == DiaryMood.bad ||
+                  mood == DiaryMood.good ||
+                  mood == DiaryMood.great
+              ? 1
+              : 0,
       });
 
       expect(

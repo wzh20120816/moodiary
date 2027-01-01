@@ -461,7 +461,7 @@ void main() {
         find.text(l10n.insights.noticeSubtitle(version: '3.0.0')),
         findsOneWidget,
       );
-      expect(find.byType(MoodGlyph), findsNWidgets(5));
+      expect(find.byType(MoodGlyph), findsNWidgets(DiaryMood.values.length));
       await tester.tap(find.text(l10n.insights.noticeDone));
       await tester.pumpAndSettle();
       await tester.tap(find.text('open'));
