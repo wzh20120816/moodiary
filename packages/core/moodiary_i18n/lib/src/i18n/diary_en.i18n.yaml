@@ -364,3 +364,20 @@ recyclePurgeMany:
   other: 'Permanently delete {count} entries? This cannot be undone.'
 recyclePurgeAttachment: 'Includes {photos}'
 writeFirstDiary: Write your first entry
+details: Details
+detailsCreatedAt: Created
+detailsFirstCompletedAt: First completed
+detailsLastModifiedAt: Last modified
+detailsNotRecorded: Not recorded
+detailsMore: More
+historyTitle: Change history
+historyEmpty: No changes recorded yet
+historyCreated: First save
+historyText: 'Text: {added} characters added, {removed} removed'
+historyFormat: Adjusted text formatting
+historyImages: 'Images: {added} added, {removed} removed'
+historyVideos: 'Videos: {added} added, {removed} removed'
+historyAudio: 'Audio: {added} added, {removed} removed'
+historyAttachments: 'Attachments: {added} added, {removed} removed'
+historyFieldChanged: '{field} changed'
+historyTimeChanged: Date and time changed

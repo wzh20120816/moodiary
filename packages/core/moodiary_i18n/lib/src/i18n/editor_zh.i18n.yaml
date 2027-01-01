@@ -50,7 +50,7 @@ toolbar:
   displayText: 文字
   viewImage: 查看图片
   viewVideo: 查看视频
-  viewMedia: 查看图片/视频
+  viewMedia: 查看媒体
   mediaCount: '（图片 {images}，视频 {videos}）'
   originalSize: 原始大小
   original: 原始

@@ -345,3 +345,20 @@ recyclePurgeMany:
   other: '将永久删除 {count} 篇日记。此操作不可恢复。'
 recyclePurgeAttachment: '含 {photos}'
 writeFirstDiary: 写第一篇日记
+details: 详情
+detailsCreatedAt: 创建时间
+detailsFirstCompletedAt: 首次完成时间
+detailsLastModifiedAt: 最后一次更改时间
+detailsNotRecorded: 尚未记录
+detailsMore: 更多
+historyTitle: 更改记录
+historyEmpty: 暂无更改记录
+historyCreated: 首次保存
+historyText: '正文：新增 {added} 字，删除 {removed} 字'
+historyFormat: 调整了正文格式
+historyImages: '图片：新增 {added}，删除 {removed}'
+historyVideos: '视频：新增 {added}，删除 {removed}'
+historyAudio: '音频：新增 {added}，删除 {removed}'
+historyAttachments: '附件：新增 {added}，删除 {removed}'
+historyFieldChanged: '修改了{field}'
+historyTimeChanged: 修改了日期与时间

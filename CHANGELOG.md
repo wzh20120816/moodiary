@@ -6,8 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### 新增内容
 
-- 首页默认隐藏日记文字、日期、地点与媒体封面，点击右上角眼睛图标可切换显示
-- 编辑器图片和视频支持大图、缩略图和文字三种展示方式；相邻的文字媒体会自动合并为“查看图片/视频”，并注明图片和视频数量
+- 首页默认隐藏日记正文与媒体封面，日期、地点、天气等元信息保持显示，点击右上角眼睛图标可切换
+- 编辑器图片和视频支持大图、缩略图和文字三种展示方式；相邻的文字媒体会自动合并，混合内容显示“查看媒体”，纯图片或纯视频保留对应名称及数量，文字标签改为带图标的无边框蓝色文字
+- 视频全屏播放页支持保存到相册
+- 日记编辑页新增详情面板，显示创建时间、首次完成时间和最后更改时间，并可进入更改记录页查看每次保存的修改内容
 
 ### 问题修复
 
@@ -18,8 +20,10 @@ All notable changes to this project will be documented in this file.
 
 ### What's New
 
-- Home now hides diary text, dates, places and media covers by default; tap the eye button at the top right to reveal them
-- Images and videos in the editor support large, thumbnail and text display modes; adjacent text-mode media merge into a single “View photos/videos” label with image and video counts
+- Home now hides only diary text and media covers by default; dates, places, weather and other metadata stay visible, and the eye button at the top right toggles them
+- Images and videos in the editor support large, thumbnail and text display modes; adjacent text-mode media merge into a single blue borderless link with an icon, using “View media” for mixed groups and the matching label and counts for images or videos only
+- Videos can be saved to the gallery from the fullscreen player
+- The editor now has a details panel showing creation, first completion and last modified times, plus a change history page listing each saved edit
 
 ### Bug Fixes
 

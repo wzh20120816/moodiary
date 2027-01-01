@@ -10,6 +10,8 @@ import 'package:moodiary_router/moodiary_router.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 
+import '../../application/diary_history.dart';
+import 'diary_details.dart';
 import 'diary_edit_session.dart';
 import 'diary_editor_view.dart';
 import 'diary_metadata_controller.dart';
@@ -241,6 +243,11 @@ class _MobileDiaryPageState extends ConsumerState<MobileDiaryPage>
                 : null,
             actions: [
               if (diary != null && _session.editing) ...[
+                MIconButton(
+                  tooltip: context.l10n.diary.details,
+                  icon: const Icon(LucideIcons.info),
+                  onPressed: _showDetails,
+                ),
                 ValueListenableBuilder(
                   valueListenable: _editorController.state,
                   builder: (context, state, _) => Row(
@@ -448,6 +455,43 @@ class _MobileDiaryPageState extends ConsumerState<MobileDiaryPage>
     }
     if (result == .saved) toast.success(message: l10n.diary.saved);
     _editorController.panel.hide();
+  }
+
+  Future<void> _showDetails() async {
+    if (_session.dirty) {
+      final ok = await _session.flush();
+      if (!mounted || !_session.active) return;
+      if (!ok) {
+        toast.error(message: l10n.diary.saveFailed);
+        return;
+      }
+    }
+    final diary = _session.diary;
+    if (diary == null) return;
+    final history = await DiaryHistoryStore.read(diary.id);
+    if (!mounted) return;
+    final createdAt =
+        history?.createdAt ??
+        DiaryHistoryStore.createdAtOf(diary.id) ??
+        diary.time;
+    await MSheet.show<void>(
+      context,
+      builder: (sheetContext) => DiaryDetailsSheet(
+        diary: diary,
+        createdAt: createdAt,
+        firstCompletedAt: history?.firstCompletedAt,
+        onMore: () {
+          Navigator.of(sheetContext).pop();
+          unawaited(
+            Navigator.of(context).push(
+              MPageRoute<void>(
+                builder: (_) => DiaryHistoryPage(diary: diary),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Widget _buildBody(Diary diary) => DiaryEditorView(

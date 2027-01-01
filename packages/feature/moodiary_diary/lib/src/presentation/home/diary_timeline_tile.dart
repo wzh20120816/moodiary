@@ -96,7 +96,6 @@ class DiaryTimelineTile extends StatelessWidget {
         stamp: TimeFormat.clock(stamp),
         place: place,
         syncState: syncState,
-        hidden: hideContent,
       ),
     ];
     if (selecting) {
@@ -139,7 +138,6 @@ class DiaryTimelineTile extends StatelessWidget {
                       padding: const .only(top: _kFramePadV),
                       child: _DateColumn(
                         stamp: stamp,
-                        hidden: hideContent,
                       ),
                     )
                   : null,

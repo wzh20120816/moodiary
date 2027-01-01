@@ -1217,6 +1217,40 @@ class _Translations$diary$en implements Translations$diary$zh {
 	);
 	@override String recyclePurgeAttachment({required Object photos}) => 'Includes ${photos}';
 	@override String get writeFirstDiary => 'Write your first entry';
+
+	@override String get details => 'Details';
+
+	@override String get detailsCreatedAt => 'Created';
+
+	@override String get detailsFirstCompletedAt => 'First completed';
+
+	@override String get detailsLastModifiedAt => 'Last modified';
+
+	@override String get detailsNotRecorded => 'Not recorded';
+
+	@override String get detailsMore => 'More';
+
+	@override String get historyTitle => 'Change history';
+
+	@override String get historyEmpty => 'No changes recorded yet';
+
+	@override String get historyCreated => 'First save';
+
+	@override String historyText({required Object added, required Object removed}) => 'Text: ${added} characters added, ${removed} removed';
+
+	@override String get historyFormat => 'Adjusted text formatting';
+
+	@override String historyImages({required Object added, required Object removed}) => 'Images: ${added} added, ${removed} removed';
+
+	@override String historyVideos({required Object added, required Object removed}) => 'Videos: ${added} added, ${removed} removed';
+
+	@override String historyAudio({required Object added, required Object removed}) => 'Audio: ${added} added, ${removed} removed';
+
+	@override String historyAttachments({required Object added, required Object removed}) => 'Attachments: ${added} added, ${removed} removed';
+
+	@override String historyFieldChanged({required Object field}) => '${field} changed';
+
+	@override String get historyTimeChanged => 'Date and time changed';
 }
 
 // Path: editor
@@ -2671,7 +2705,7 @@ class _Translations$editor$toolbar$en implements Translations$editor$toolbar$zh 
 	@override String get displayText => 'Text';
 	@override String get viewImage => 'View image';
 	@override String get viewVideo => 'View video';
-	@override String get viewMedia => 'View photos/videos';
+	@override String get viewMedia => 'View media';
 	@override String mediaCount({required Object images, required Object videos}) =>
 		' ($images photos, $videos videos)';
 	@override String get originalSize => 'Original size';

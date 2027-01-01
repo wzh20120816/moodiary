@@ -252,27 +252,19 @@ class _MediaNodeState extends State<_MediaNode> {
     ),
   );
 
-  Widget _textChip(BuildContext context, String type, String label) {
+  Widget _textChip(BuildContext context, IconData icon, String label) {
     final theme = context.theme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: MuiShape.decoration(
-        color: theme.colors.fillSubtle,
-        side: BorderSide(color: theme.colors.border),
-        borderRadius: theme.containerBorderRadius(.group),
-      ),
+    final color = theme.colors.info.text;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            type == 'image' ? LucideIcons.image : LucideIcons.video,
-            size: 16,
-            color: theme.colors.textMuted,
-          ),
-          const SizedBox(width: 6),
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 4),
           Text(
             label,
-            style: theme.typography.labelLarge.text,
+            style: theme.typography.labelLarge.text.copyWith(color: color),
           ),
         ],
       ),
@@ -341,15 +333,29 @@ class _MediaNodeState extends State<_MediaNode> {
         final group = _textGroup();
         if (!group.first) return const SizedBox.shrink();
         final t = context.l10n.editor.toolbar;
-        final label = group.images + group.videos <= 1
-            ? (type == 'image' ? t.viewImage : t.viewVideo)
-            : '${t.viewMedia}${t.mediaCount(images: group.images, videos: group.videos)}';
+        final images = group.images;
+        final videos = group.videos;
+        final total = images + videos;
+        final mixed = images > 0 && videos > 0;
+        final base = mixed
+            ? t.viewMedia
+            : type == 'image'
+            ? t.viewImage
+            : t.viewVideo;
+        final label = total <= 1
+            ? base
+            : '$base${t.mediaCount(images: images, videos: videos)}';
+        final icon = mixed
+            ? LucideIcons.images
+            : type == 'image'
+            ? (total > 1 ? LucideIcons.images : LucideIcons.image)
+            : LucideIcons.video;
         return MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _select,
-            child: _textChip(context, type, label),
+            child: _textChip(context, icon, label),
           ),
         );
       }

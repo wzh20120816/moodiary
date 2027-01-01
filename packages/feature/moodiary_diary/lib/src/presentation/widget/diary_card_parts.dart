@@ -108,7 +108,7 @@ class DiaryMediaCell extends StatelessWidget {
             color: colors.scrim.withValues(alpha: 0.44),
             child: Center(
               child: Text(
-                hidden ? maskHomeText('+$moreCount') : '+$moreCount',
+                '+$moreCount',
                 style: context.theme.typography.labelLarge.emphasized.onMedia,
               ),
             ),

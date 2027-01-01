@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/services.dart' show DeviceOrientation;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:moodiary_files/moodiary_files.dart';
+import 'package:moodiary_http/moodiary_http.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
 import 'package:mui/mui.dart';
+import 'package:path/path.dart' as p;
 
 import 'video_providers.dart';
 
@@ -261,6 +263,7 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
   }
 
   bool _stageReady = false;
+  bool _saving = false;
 
   void _onStageReady() {
     if (!mounted || _exiting || _stageReady) return;
@@ -395,6 +398,52 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
   }
 
   void _close() => _requestExit();
+
+  Future<void> _saveVideo() async {
+    if (_saving) return;
+    _saving = true;
+    final l10n = context.l10n;
+    var path = widget.videoPath;
+    String? tempPath;
+    try {
+      if (_networkUri(path) != null) {
+        final task = MBlockingTask.run(
+          context,
+          label: context.muiL10n.toastLoading,
+        );
+        try {
+          final resp = await ref
+              .read(httpClientProvider)
+              .requestBytes(.get, path, silent: true);
+          final bytes = resp.data;
+          if (bytes == null || bytes.isEmpty) {
+            throw const FormatException('empty body');
+          }
+          final ext = p.extension(Uri.tryParse(path)?.path ?? path);
+          tempPath = AppFiles.getCachePath(
+            'save-${uuidV7()}${ext.isEmpty ? '.mp4' : ext}',
+          );
+          await File(tempPath).writeAsBytes(bytes);
+          path = tempPath;
+        } finally {
+          await task.done();
+        }
+      }
+      final ok = await MediaManager.saveToGallery(path: path, type: .video);
+      ok
+          ? toast.success(message: l10n.ui.imageBrowserSaved)
+          : toast.error(message: l10n.ui.imageBrowserSaveFailed);
+    } catch (_) {
+      toast.error(message: l10n.ui.imageBrowserSaveFailed);
+    } finally {
+      if (tempPath != null) {
+        try {
+          await File(tempPath).delete();
+        } catch (_) {}
+      }
+      _saving = false;
+    }
+  }
 
   void _requestExit() {
     if (_exiting) return;
@@ -629,6 +678,15 @@ class _MVideoPlayerPageState extends ConsumerState<MVideoPlayerPage>
                       icon: LucideIcons.x,
                       tooltip: l10n.common.close,
                       onTap: _close,
+                    ),
+                  ),
+                  Positioned(
+                    top: MediaQuery.paddingOf(context).top + 8,
+                    right: 8,
+                    child: _RoundIcon(
+                      icon: LucideIcons.download,
+                      tooltip: l10n.ui.imageBrowserSave,
+                      onTap: _saveVideo,
                     ),
                   ),
                   Positioned(

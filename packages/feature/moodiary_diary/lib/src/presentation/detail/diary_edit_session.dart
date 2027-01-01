@@ -6,6 +6,8 @@ import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_editor/moodiary_editor.dart';
 import 'package:moodiary_models/moodiary_models.dart';
 
+import '../../application/diary_history.dart';
+
 enum DiarySaveStatus { idle, saving, saved, failed }
 
 enum DiaryExitResult { unchanged, saved, failed, cancelled }
@@ -81,6 +83,7 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
   DiarySaveStatus _status = .idle;
   DiarySaveStatus get saveStatus => _status;
   DateTime? _savedAt;
+  Diary? _historyBaseline;
   DateTime? get sessionSavedAt => _savedAt;
   DateTime? get lastSavedAt =>
       _savedAt ?? (controller.isPersisted ? diary?.lastModified : null);
@@ -120,6 +123,7 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
     final keepCaret = target.id == (_shownId ?? id);
     _shownId = target.id;
     _shownContent = target.content;
+    _historyBaseline = target;
     onDocumentChanged?.call(target);
     return editor.swapDocument(
       content: target.content,
@@ -169,6 +173,7 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
         if (!currentSession()) return false;
       }
       _shownContent = fresh.content;
+      _historyBaseline = fresh;
       _generation++;
       _editing = true;
       _releaseIfIdle();
@@ -265,7 +270,20 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
       if (!dirty && _status == .saved) return;
       if (ok) _dirty = false;
       _status = ok ? .saved : .failed;
-      if (ok && controller.isPersisted) _savedAt = DateTime.now();
+      if (ok && controller.isPersisted) {
+        final after = diary;
+        final savedAt = DateTime.now();
+        _savedAt = savedAt;
+        if (after != null) {
+          final before = _historyBaseline;
+          _historyBaseline = after;
+          await DiaryHistoryStore.record(
+            before: before,
+            after: after,
+            at: savedAt,
+          );
+        }
+      }
       if (_idle?.isActive == false) _releaseIfIdle();
       notifyListeners();
       return;

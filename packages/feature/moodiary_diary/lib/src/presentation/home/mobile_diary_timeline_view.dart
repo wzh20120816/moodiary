@@ -107,7 +107,6 @@ class _MobileDiaryTimelineViewState
                 month: month.month,
                 count: monthCounts?[month.month],
                 height: headerHeight,
-                hidden: widget.hideContent,
               ),
             );
             final list = SliverList.builder(

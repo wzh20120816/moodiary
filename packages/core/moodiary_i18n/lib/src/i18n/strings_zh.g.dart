@@ -3186,6 +3186,57 @@ class Translations$diary$zh {
 
 	/// zh: '写第一篇日记'
 	String get writeFirstDiary => '写第一篇日记';
+
+	/// zh: '详情'
+	String get details => '详情';
+
+	/// zh: '创建时间'
+	String get detailsCreatedAt => '创建时间';
+
+	/// zh: '首次完成时间'
+	String get detailsFirstCompletedAt => '首次完成时间';
+
+	/// zh: '最后一次更改时间'
+	String get detailsLastModifiedAt => '最后一次更改时间';
+
+	/// zh: '尚未记录'
+	String get detailsNotRecorded => '尚未记录';
+
+	/// zh: '更多'
+	String get detailsMore => '更多';
+
+	/// zh: '更改记录'
+	String get historyTitle => '更改记录';
+
+	/// zh: '暂无更改记录'
+	String get historyEmpty => '暂无更改记录';
+
+	/// zh: '首次保存'
+	String get historyCreated => '首次保存';
+
+	/// zh: '正文：新增 {added} 字，删除 {removed} 字'
+	String historyText({required Object added, required Object removed}) => '正文：新增 ${added} 字，删除 ${removed} 字';
+
+	/// zh: '调整了正文格式'
+	String get historyFormat => '调整了正文格式';
+
+	/// zh: '图片：新增 {added}，删除 {removed}'
+	String historyImages({required Object added, required Object removed}) => '图片：新增 ${added}，删除 ${removed}';
+
+	/// zh: '视频：新增 {added}，删除 {removed}'
+	String historyVideos({required Object added, required Object removed}) => '视频：新增 ${added}，删除 ${removed}';
+
+	/// zh: '音频：新增 {added}，删除 {removed}'
+	String historyAudio({required Object added, required Object removed}) => '音频：新增 ${added}，删除 ${removed}';
+
+	/// zh: '附件：新增 {added}，删除 {removed}'
+	String historyAttachments({required Object added, required Object removed}) => '附件：新增 ${added}，删除 ${removed}';
+
+	/// zh: '修改了{field}'
+	String historyFieldChanged({required Object field}) => '修改了${field}';
+
+	/// zh: '修改了日期与时间'
+	String get historyTimeChanged => '修改了日期与时间';
 }
 
 // Path: editor
@@ -6830,7 +6881,7 @@ class Translations$editor$toolbar$zh {
 	String get viewVideo => '查看视频';
 
 	/// zh: '查看图片/视频'
-	String get viewMedia => '查看图片/视频';
+	String get viewMedia => '查看媒体';
 
 	/// zh: '（图片 {images}，视频 {videos}）'
 	String mediaCount({required Object images, required Object videos}) =>

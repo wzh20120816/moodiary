@@ -95,7 +95,6 @@ class DiaryFeedTile extends StatelessWidget {
         place: place,
         syncState: syncState,
         showMood: true,
-        hidden: hideContent,
       ),
     ];
     if (selecting && !markOnMedia) {

@@ -50,7 +50,7 @@ toolbar:
   displayText: Text
   viewImage: View image
   viewVideo: View video
-  viewMedia: View photos/videos
+  viewMedia: View media
   mediaCount: ' ({images} photos, {videos} videos)'
   originalSize: Original size
   original: Original
