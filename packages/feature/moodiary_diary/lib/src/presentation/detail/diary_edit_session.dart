@@ -241,9 +241,18 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == .paused || state == .inactive || state == .hidden) {
+    if (state == .paused || state == .detached) {
+      unawaited(_flushForExit());
+    } else if (state == .inactive || state == .hidden) {
       unawaited(flush());
     }
+  }
+
+  Future<void> _flushForExit() async {
+    if (!active) return;
+    final saved = await flush();
+    if (!saved || !active) return;
+    await _recordHistory(at: _savedAt ?? DateTime.now());
   }
 
   Future<bool> flush() async {
@@ -271,24 +280,26 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
       if (ok) _dirty = false;
       _status = ok ? .saved : .failed;
       if (ok && controller.isPersisted) {
-        final after = diary;
-        final savedAt = DateTime.now();
-        _savedAt = savedAt;
-        if (after != null) {
-          final before = _historyBaseline;
-          _historyBaseline = after;
-          await DiaryHistoryStore.record(
-            before: before,
-            after: after,
-            at: savedAt,
-            firstSave: isDraft,
-          );
-        }
+        _savedAt = DateTime.now();
       }
       if (_idle?.isActive == false) _releaseIfIdle();
       notifyListeners();
       return;
     }
+  }
+
+  Future<void> _recordHistory({required DateTime at}) async {
+    if (!editing || !controller.isPersisted) return;
+    final after = diary;
+    if (after == null) return;
+    final before = _historyBaseline;
+    _historyBaseline = after;
+    await DiaryHistoryStore.record(
+      before: before,
+      after: after,
+      at: at,
+      firstSave: isDraft,
+    );
   }
 
   Future<DiaryExitResult> saveAndExit() async {
@@ -301,6 +312,7 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
       if (!current()) return .cancelled;
       if (_status == .failed) return .failed;
     }
+    await _recordHistory(at: DateTime.now());
     leaveEdit();
     return changed && controller.isPersisted ? .saved : .unchanged;
   }

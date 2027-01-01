@@ -8,10 +8,11 @@ All notable changes to this project will be documented in this file.
 
 - Android 新增高德 3D 原生地图，支持矢量底图、地点范围、标记与地图手势；未配置高德 Key、未同意隐私说明或非 Android 端时继续使用原栅格地图，地图服务设置中提供开关
 - 新增生气、疲惫、紧张、平静、激动、感动 6 种心情；日记编辑与筛选现支持全部 11 种心情，旧数据会自动迁移
-  - 首页默认显示日记正文与媒体封面，点击右上角眼睛图标可隐藏
+  - 首页默认隐藏日记正文与媒体封面，点击右上角眼睛图标可显示
 - 编辑器图片和视频支持大图、缩略图和文字三种展示方式；相邻的文字媒体会自动合并，混合内容显示“查看媒体”，纯图片或纯视频保留对应名称及数量，文字标签改为带图标的无边框蓝色文字
 - 视频全屏播放页支持保存到相册
 - 日记编辑页新增详情面板，显示创建时间、首次完成时间和最后更改时间，并可进入更改记录页查看每次保存的修改内容
+- 更改记录改为每次点击保存时记录一条；未保存就退出应用时记录最后一次自动保存的修改内容
 
 ### 问题修复
 
@@ -25,10 +26,11 @@ All notable changes to this project will be documented in this file.
 
 - Android now uses the official AMap 3D native map with vector tiles, place ranges, markers and gestures; other platforms, missing keys and declined privacy consent keep the raster map, with a toggle in map service settings
 - Added six moods: angry, tired, nervous, calm, excited and moved; editing and filtering now support all eleven moods, with automatic migration of existing data
- - Home now shows diary text and media covers by default; the eye button at the top right hides them
+ - Home now hides diary text and media covers by default; the eye button at the top right shows them
  - Images and videos in the editor support large, thumbnail and text display modes; adjacent text-mode media merge into a single blue borderless label with an icon, using “View media” for mixed groups and the matching label and counts for images or videos only
 - Videos can be saved to the gallery from the fullscreen player
 - The editor now has a details panel showing creation, first completion and last modified times, plus a change history page listing each saved edit
+- Change history now records once per save click, or the last auto-saved changes when the app exits without saving
 
 ### Bug Fixes
 

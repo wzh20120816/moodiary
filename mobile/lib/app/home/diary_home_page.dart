@@ -40,7 +40,7 @@ class DiaryHomePage extends ConsumerStatefulWidget {
 class _DiaryHomePageState extends ConsumerState<DiaryHomePage> {
   Map<String, Tag> _lastTags = const {};
   bool _deleting = false;
-  bool _contentHidden = false;
+  bool _contentHidden = true;
 
   Future<MRefreshOutcome?> _pullToSync() async {
     final result = await triggerManualSync(
