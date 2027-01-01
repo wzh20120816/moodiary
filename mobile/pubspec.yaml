@@ -1,7 +1,7 @@
 name: moodiary_mobile
 description: "Open source diary app built with Flutter and Rust."
 publish_to: "none"
-version: 2.20.0+200
+version: 2.20.1+201
 environment:
   sdk: ">=3.14.0" # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
   flutter: ">=3.50.0" # Managed by Melos, change it in the bootstrap config of the root pubspec.yaml
