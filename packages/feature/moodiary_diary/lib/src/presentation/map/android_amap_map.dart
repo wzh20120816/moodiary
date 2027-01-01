@@ -1,11 +1,61 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:moodiary_native/moodiary_native.dart';
 
+import 'amap_coordinates.dart';
+
 const _amapViewType = 'cn.yooss.moodiary/amap';
+
+/// The native map must receive touches before a draggable sheet claims them.
+final _claimGestures = <Factory<OneSequenceGestureRecognizer>>{
+  Factory<EagerGestureRecognizer>(() => EagerGestureRecognizer()),
+};
+
+AmapMarkerPoint _toGcjMarker(AmapMarkerPoint marker) {
+  final point = AmapCoordinates.wgs84ToGcj02(
+    LatLng(marker.latitude, marker.longitude),
+  );
+  return AmapMarkerPoint(
+    id: marker.id,
+    latitude: point.latitude,
+    longitude: point.longitude,
+  );
+}
+
+AmapCircle _toGcjCircle(AmapCircle circle) {
+  final point = AmapCoordinates.wgs84ToGcj02(
+    LatLng(circle.latitude, circle.longitude),
+  );
+  return AmapCircle(
+    latitude: point.latitude,
+    longitude: point.longitude,
+    radius: circle.radius,
+    fillColor: circle.fillColor,
+    strokeColor: circle.strokeColor,
+    strokeWidth: circle.strokeWidth,
+  );
+}
+
+AmapPoint _toGcjPoint(AmapPoint point) {
+  final converted = AmapCoordinates.wgs84ToGcj02(
+    LatLng(point.latitude, point.longitude),
+  );
+  return AmapPoint(
+    latitude: converted.latitude,
+    longitude: converted.longitude,
+  );
+}
+
+AmapPolyline _toGcjPolyline(AmapPolyline polyline) => AmapPolyline(
+  points: polyline.points.map(_toGcjPoint).toList(),
+  color: polyline.color,
+  width: polyline.width,
+);
 
 class AmapMapController {
   _AmapMapViewState? _state;
@@ -26,6 +76,8 @@ class AmapMapController {
 /// Android 3D AMap basemap with Flutter-drawn markers on top. The native
 /// view handles the map, circles and polylines; marker widgets stay in Flutter
 /// and receive their projected positions from native camera events.
+/// Coordinates accepted and reported by this widget are WGS-84; they are
+/// converted to and from GCJ-02 at the native boundary.
 class AmapMapView extends StatefulWidget {
   final LatLng initialCenter;
   final double initialZoom;
@@ -153,7 +205,13 @@ class _AmapMapViewState extends State<AmapMapView> {
         polylineSignature != _sentPolylines) {
       _sentCircles = circleSignature;
       _sentPolylines = polylineSignature;
-      _ignore(_api.setOverlays(id, widget.circles, widget.polylines));
+      _ignore(
+        _api.setOverlays(
+          id,
+          widget.circles.map(_toGcjCircle).toList(),
+          widget.polylines.map(_toGcjPolyline).toList(),
+        ),
+      );
     }
 
     if (force || widget.dark != _sentDark) {
@@ -170,7 +228,10 @@ class _AmapMapViewState extends State<AmapMapView> {
   Future<void> _fetchMarkers(int id, String signature) async {
     List<AmapMarkerPosition> result = const [];
     try {
-      result = await _api.setMarkers(id, widget.markers);
+      result = await _api.setMarkers(
+        id,
+        widget.markers.map(_toGcjMarker).toList(),
+      );
     } catch (_) {
       // A destroyed platform view may reject the call.
     }
@@ -195,28 +256,40 @@ class _AmapMapViewState extends State<AmapMapView> {
 
   void _handleCamera(AmapCamera camera) {
     if (!mounted) return;
+    final center = AmapCoordinates.gcj02ToWgs84(
+      LatLng(camera.latitude, camera.longitude),
+    );
+    final converted = AmapCamera(
+      latitude: center.latitude,
+      longitude: center.longitude,
+      zoom: camera.zoom,
+      byGesture: camera.byGesture,
+      markers: camera.markers,
+    );
     setState(() {
-      _camera = camera;
+      _camera = converted;
       _positions = camera.markers;
     });
-    widget.onCamera?.call(camera);
+    widget.onCamera?.call(converted);
   }
 
   bool _moveCamera(LatLng center, double zoom) {
     final id = _viewId;
     if (id == null || !_ready) return false;
-    _ignore(_api.moveCamera(id, center.latitude, center.longitude, zoom));
+    final target = AmapCoordinates.wgs84ToGcj02(center);
+    _ignore(_api.moveCamera(id, target.latitude, target.longitude, zoom));
     return true;
   }
 
   bool _animateCamera(LatLng center, double zoom, Duration duration) {
     final id = _viewId;
     if (id == null || !_ready) return false;
+    final target = AmapCoordinates.wgs84ToGcj02(center);
     _ignore(
       _api.animateCamera(
         id,
-        center.latitude,
-        center.longitude,
+        target.latitude,
+        target.longitude,
         zoom,
         duration.inMilliseconds,
       ),
@@ -226,6 +299,7 @@ class _AmapMapViewState extends State<AmapMapView> {
 
   @override
   Widget build(BuildContext context) {
+    final center = AmapCoordinates.wgs84ToGcj02(widget.initialCenter);
     final markerIds = {for (final m in widget.markers) m.id};
     final builder = widget.markerBuilder;
     final markers = builder == null
@@ -249,14 +323,15 @@ class _AmapMapViewState extends State<AmapMapView> {
         AndroidView(
           viewType: _amapViewType,
           creationParams: {
-            'lat': widget.initialCenter.latitude,
-            'lng': widget.initialCenter.longitude,
+            'lat': center.latitude,
+            'lng': center.longitude,
             'zoom': widget.initialZoom,
             'dark': widget.dark,
             'interactive': widget.interactive,
             'privacyAccepted': widget.privacyAccepted,
           },
           creationParamsCodec: const StandardMessageCodec(),
+          gestureRecognizers: widget.interactive ? _claimGestures : null,
           onPlatformViewCreated: _onPlatformViewCreated,
         ),
         ...markers,

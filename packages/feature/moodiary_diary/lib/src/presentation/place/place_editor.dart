@@ -528,7 +528,7 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
                   final place = others.where((p) => p.id == id).firstOrNull;
                   return place == null
                       ? const SizedBox.shrink()
-                      : PlaceMarker(place: place);
+                      : IgnorePointer(child: PlaceMarker(place: place));
                 },
                 onReady: _onMapReady,
                 onCamera: _onNativeCamera,
