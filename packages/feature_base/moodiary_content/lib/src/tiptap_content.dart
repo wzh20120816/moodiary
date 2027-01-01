@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:characters/characters.dart';
 
 import 'markdown_converter.dart';
+import 'media_link.dart';
 import 'media_markup.dart';
 
 typedef ContentMedia = ({
@@ -321,7 +322,18 @@ class TiptapContent {
       switch (type) {
         case 'text':
           final text = node['text'];
-          if (text is String) buf.write(MediaMarkup.strip(text));
+          if (text is String) {
+            final link = _mediaLinkOf(node);
+            if (link != null) {
+              for (final item in link.items) {
+                final name = MediaMarkup.sanitizeName(item.name);
+                if (name.isNotEmpty) {
+                  buf.write(MediaMarkup.mark(link.kind, name));
+                }
+              }
+            }
+            buf.write(MediaMarkup.strip(text));
+          }
         case 'hardBreak':
           buf.write('\n');
         case 'diaryLink':
@@ -354,6 +366,20 @@ class TiptapContent {
     if (attrs is! Map) return '';
     final name = attrs['name'];
     return name is String ? MediaMarkup.sanitizeName(name) : '';
+  }
+
+  static MediaLink? _mediaLinkOf(Object? node) {
+    if (node is! Map) return null;
+    final marks = node['marks'];
+    if (marks is! List) return null;
+    for (final mark in marks) {
+      if (mark is! Map || mark['type'] != 'link') continue;
+      final attrs = mark['attrs'];
+      final href = attrs is Map ? attrs['href'] : null;
+      final link = MediaLink.parse(href is String ? href : null);
+      if (link != null) return link;
+    }
+    return null;
   }
 
   static String _diaryLinkText(Object? attrs) {
@@ -475,6 +501,17 @@ class TiptapContent {
     } else {
       void walk(Object? node) {
         if (node is! Map) return;
+        if (node['type'] == 'text') {
+          final link = _mediaLinkOf(node);
+          if (link != null) {
+            final target = link.kind == MediaKind.image ? images : videos;
+            for (final item in link.items) {
+              if (item.src.isNotEmpty && !_isExternalSrc(item.src)) {
+                target.add(item.src);
+              }
+            }
+          }
+        }
         final into = switch (node['type']) {
           'image' => images,
           'audio' => audios,
@@ -523,6 +560,16 @@ class TiptapContent {
     void walk(Object? node) {
       if (node is! Map) return;
       final attrs = node['attrs'];
+      if (node['type'] == 'text') {
+        final link = _mediaLinkOf(node);
+        if (link != null) {
+          for (final item in link.items) {
+            if (item.src.isEmpty || _isExternalSrc(item.src)) continue;
+            final value = read({'name': item.name, 'src': item.src});
+            if (value.isNotEmpty) out.putIfAbsent(item.src, () => value);
+          }
+        }
+      }
       if (_mediaKinds.containsKey(node['type']) && attrs is Map) {
         final src = attrs['src'];
         final value = read(attrs);
@@ -558,6 +605,34 @@ class TiptapContent {
           if (next != name) {
             attrs['name'] = next;
             changed = true;
+          }
+        }
+      }
+      if (type == 'text') {
+        final marks = node['marks'];
+        if (marks is List) {
+          for (final mark in marks) {
+            if (mark is! Map || mark['type'] != 'link') continue;
+            final linkAttrs = mark['attrs'];
+            if (linkAttrs is! Map) continue;
+            final href = linkAttrs['href'];
+            final link = MediaLink.parse(href is String ? href : null);
+            if (link == null) continue;
+            var changedLink = false;
+            final items = <MediaLinkItem>[];
+            for (final item in link.items) {
+              final name = item.name.isEmpty ? null : item.name;
+              final next = rename(link.kind.name, item.src, name);
+              if (next != name) changedLink = true;
+              items.add(MediaLinkItem(src: item.src, name: next ?? ''));
+            }
+            if (changedLink) {
+              final encoded = MediaLink.encode(link.kind, items);
+              if (encoded != null) {
+                linkAttrs['href'] = encoded;
+                changed = true;
+              }
+            }
           }
         }
       }

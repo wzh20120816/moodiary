@@ -52,6 +52,7 @@ toolbar:
   viewVideo: View video
   viewMedia: View media
   mediaCount: ' ({images} photos, {videos} videos)'
+  mediaItemCount: ' ({count})'
   originalSize: Original size
   original: Original
   moveUp: Move up

@@ -220,6 +220,24 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
     }
   }
 
+  Future<void> _openEditorLink(String href) async {
+    final link = MediaLink.parse(href);
+    if (link == null) return _openUrl(href);
+    if (link.kind == MediaKind.video) {
+      await _openVideoFullscreen(link.items.first.src, Duration.zero);
+      return;
+    }
+    unawaited(_controller.pauseMedia());
+    final images = [
+      for (final item in link.items)
+        isNetworkMedia(item.src)
+            ? item.src
+            : AppFiles.getRealPath('image', item.src),
+    ];
+    if (!mounted) return;
+    MImageBrowser.show(context, images: images);
+  }
+
   Future<String?> _saveDataUriImage(String dataUri, String fallbackName) async {
     final xfile = await _dataUriToTempFile(dataUri, fallbackName);
     if (xfile == null || !mounted) return null;
@@ -394,7 +412,7 @@ class _MoodiaryEditorViewState extends ConsumerState<MoodiaryEditorView> {
       onChanged: widget.onChanged,
       onChangedWithText: widget.onChangedWithText,
       onActiveHeadingChanged: widget.onActiveHeadingChanged,
-      onUrlTap: _openUrl,
+      onUrlTap: _openEditorLink,
       onAttachmentTap: _openAttachment,
       onImageTap: _previewImages,
       onVideoFullscreen: _openVideoFullscreen,

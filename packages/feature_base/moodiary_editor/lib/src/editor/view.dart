@@ -314,6 +314,7 @@ class _MoodiaryEditorState extends ConsumerState<MoodiaryEditor>
                   codeBlockHeader: _codeBlockHeader,
                   contextMenuBuilder: _contextMenu,
                   onLinkTap: widget.onUrlTap,
+                  linkOpensOnTap: (href) => MediaLink.parse(href) != null,
                   onReferenceTap: widget.onOpenDiaryLink,
                   onPasteText: parsePastedMarkdown,
                   onPasteImage: host.pasteImage,

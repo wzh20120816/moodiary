@@ -25,6 +25,17 @@ String _nodeDiaryLinkText(Map<String, Object?> attrs) {
   return id is String ? id : '';
 }
 
+MediaLink? _nodeMediaLink(ft.Node node) {
+  if (!node.isText) return null;
+  for (final mark in node.marks) {
+    if (mark.type != 'link') continue;
+    final href = mark.attrs['href'];
+    final link = MediaLink.parse(href is String ? href : null);
+    if (link != null) return link;
+  }
+  return null;
+}
+
 void _collectNodeInline(ft.Fragment content, StringBuffer buf) {
   for (final node in content) {
     if (node.text case final text?) buf.write(text);
@@ -71,7 +82,16 @@ TiptapMetadata _extractNodeMetadata(
     final type = node.type;
     switch (type) {
       case 'text':
-        if (node.text case final text?) emit(MediaMarkup.strip(text));
+        if (node.text case final text?) {
+          final link = _nodeMediaLink(node);
+          if (link != null) {
+            for (final item in link.items) {
+              final name = MediaMarkup.sanitizeName(item.name);
+              if (name.isNotEmpty) emit(MediaMarkup.mark(link.kind, name));
+            }
+          }
+          emit(MediaMarkup.strip(text));
+        }
       case 'hardBreak':
         emit('\n');
       case ft.referenceNodeType:
@@ -288,16 +308,17 @@ extension _HostLoading on MoodiaryEditorHost {
             _configuration.initialContent == content
         ? _configuration.initialContentText
         : contentText;
+    final inline = _inlineMediaText(loaded, contentText: effectiveContentText);
     final metadata = effectiveContentText == contentText
-        ? loaded.metadata
-        : await _metadataForContentText(loaded.metadata, effectiveContentText);
+        ? inline.metadata
+        : await _metadataForContentText(inline.metadata, effectiveContentText);
     if (_disposed || generation != _generation) return;
     _loadingContent = null;
     _installDocument((
-      doc: loaded.doc,
-      error: loaded.error,
+      doc: inline.doc,
+      error: inline.error,
       metadata: metadata,
-      imageNodes: loaded.imageNodes,
+      imageNodes: inline.imageNodes,
     ), contentText: effectiveContentText);
     _notifyHost();
   }

@@ -95,12 +95,14 @@ extension _Gestures on TiptapEditorState {
           widget.readOnly ||
           keyboard.isMetaPressed ||
           keyboard.isControlPressed;
+      final link = m.linkAt(doc, position);
       if (chip != null && open) {
         widget.onReferenceTap?.call((chip.attrs['id'] ?? '').toString());
       }
-      if (open) {
-        final link = m.linkAt(doc, position);
-        if (link != null) widget.onLinkTap?.call(link.href);
+      if (link != null &&
+          (open || widget.linkOpensOnTap?.call(link.href) == true)) {
+        widget.onLinkTap?.call(link.href);
+        if (!open) return;
       }
     }
     final atom = doc.nodeAt(position);

@@ -48,10 +48,11 @@ toolbar:
   displayLarge: 大图
   displayThumbnail: 缩略图
   displayText: 文字
-  viewImage: 查看图片
+  viewImage: 查看照片
   viewVideo: 查看视频
   viewMedia: 查看媒体
   mediaCount: '（图片 {images}，视频 {videos}）'
+  mediaItemCount: '（{count}）'
   originalSize: 原始大小
   original: 原始
   moveUp: 上移

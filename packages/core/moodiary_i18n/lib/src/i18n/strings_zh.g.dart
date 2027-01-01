@@ -6913,8 +6913,8 @@ class Translations$editor$toolbar$zh {
 	/// zh: '文字'
 	String get displayText => '文字';
 
-	/// zh: '查看图片'
-	String get viewImage => '查看图片';
+	/// zh: '查看照片'
+	String get viewImage => '查看照片';
 
 	/// zh: '查看视频'
 	String get viewVideo => '查看视频';
@@ -6924,6 +6924,9 @@ class Translations$editor$toolbar$zh {
 
 	/// zh: '（图片 {images}，视频 {videos}）'
 	String mediaCount({required Object images, required Object videos}) => '（图片 ${images}，视频 ${videos}）';
+
+	/// zh: '（{count}）'
+	String mediaItemCount({required Object count}) => '（${count}）';
 
 	/// zh: '原始大小'
 	String get originalSize => '原始大小';

@@ -39,7 +39,13 @@ class MoodiaryEditorHost extends ChangeNotifier {
     _loading = _largeDocument;
     final initial = _loading
         ? _loadDocument('')
-        : _loadDocument(content, contentText: configuration.initialContentText);
+        : _inlineMediaText(
+            _loadDocument(
+              content,
+              contentText: configuration.initialContentText,
+            ),
+            contentText: configuration.initialContentText,
+          );
     _protected = initial.error != null;
     editor = ft.TiptapController(
       doc: initial.doc,
@@ -123,6 +129,7 @@ class MoodiaryEditorHost extends ChangeNotifier {
   _MediaPlayback? _fullscreenMedia;
 
   double? estimateNodeHeight(ft.Node node, double width) => switch (node.type) {
+    'image' || 'video' when node.attrs['displayMode'] == 'text' => 32,
     'image' =>
       width /
           (_imageRatios.get(node.attrs['src'] as String? ?? '')?.ratio ??
@@ -542,7 +549,10 @@ class MoodiaryEditorHost extends ChangeNotifier {
     } else {
       _loadingContent = null;
       _installDocument(
-        _loadDocument(content, contentText: contentText),
+        _inlineMediaText(
+          _loadDocument(content, contentText: contentText),
+          contentText: contentText,
+        ),
         contentText: contentText,
       );
       _notifyHost();

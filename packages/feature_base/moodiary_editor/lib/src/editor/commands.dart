@@ -38,7 +38,9 @@ extension _HostCommands on MoodiaryEditorHost {
       EditorCommand.previewMediaWidth,
     };
     final untouched = _untouched;
-    if (untouched && !noFocus.contains(command)) {
+    if (untouched &&
+        !noFocus.contains(command) &&
+        command != EditorCommand.setMediaDisplay) {
       if (_tableCommands.containsKey(command) ||
           command == .clearFormatting ||
           command == .indent ||
@@ -209,6 +211,10 @@ extension _HostCommands on MoodiaryEditorHost {
         _insertContainer('codeBlock');
       case EditorCommand.insertTaskList:
         _insertContainer('taskList');
+      case EditorCommand.setMediaDisplay:
+        if (a['mode'] != 'text' || !_convertSelectedMediaText()) {
+          editor.exec('setMediaDisplay', Map<String, dynamic>.from(a));
+        }
       default:
         editor.exec(
           _tableCommands[command] ?? command.name,

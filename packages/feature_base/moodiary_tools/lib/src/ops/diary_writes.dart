@@ -370,6 +370,24 @@ class DiaryWrites {
           refs.add(src is String ? src : '');
         }
       }
+      final marks = node['marks'];
+      if (marks is List) {
+        for (final mark in marks) {
+          if (mark is! Map || mark['type'] != 'link') continue;
+          final attrs = mark['attrs'];
+          final href = attrs is Map ? attrs['href'] : null;
+          final link = MediaLink.parse(href is String ? href : null);
+          if (link == null) continue;
+          for (final item in link.items) {
+            if (link.kind == MediaKind.image &&
+                (isNetworkMedia(item.src) ||
+                    item.src.startsWith('data:image/'))) {
+              continue;
+            }
+            refs.add(item.src);
+          }
+        }
+      }
       final children = node['content'];
       if (children is List) children.forEach(walk);
     }

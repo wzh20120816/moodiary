@@ -36,6 +36,7 @@ part 'document_load.dart';
 part 'header.dart';
 part 'host.dart';
 part 'media_controls.dart';
+part 'media_text.dart';
 part 'meta_options.dart';
 part 'nodes.dart';
 part 'playback.dart';

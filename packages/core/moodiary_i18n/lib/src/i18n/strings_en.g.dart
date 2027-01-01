@@ -2703,6 +2703,7 @@ class _Translations$editor$toolbar$en implements Translations$editor$toolbar$zh 
 	@override String get viewVideo => 'View video';
 	@override String get viewMedia => 'View media';
 	@override String mediaCount({required Object images, required Object videos}) => ' (${images} photos, ${videos} videos)';
+	@override String mediaItemCount({required Object count}) => ' (${count})';
 	@override String get originalSize => 'Original size';
 	@override String get original => 'Original';
 	@override String get moveUp => 'Move up';

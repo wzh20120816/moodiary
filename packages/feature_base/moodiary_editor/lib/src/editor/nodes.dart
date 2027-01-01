@@ -38,13 +38,9 @@ class _MediaNodeState extends State<_MediaNode> {
       (node.type == 'image' || node.type == 'video') &&
       node.attrs['displayMode'] == 'text';
 
-  ({int images, int videos, bool first}) _textGroup() {
+  ({int count, bool first}) _textGroup() {
     final node = widget.view.node, type = node.type;
-    final fallback = (
-      images: type == 'image' ? 1 : 0,
-      videos: type == 'video' ? 1 : 0,
-      first: true,
-    );
+    const fallback = (count: 1, first: true);
     final resolved = widget.host.editor.state.doc.resolve(widget.view.position);
     final parent = resolved.parent;
     final index = resolved.index();
@@ -54,19 +50,18 @@ class _MediaNodeState extends State<_MediaNode> {
       return fallback;
     }
     var start = index, end = index;
-    while (start > 0 && _isTextMedia(parent.child(start - 1))) {
+    bool same(int at) {
+      final sibling = parent.child(at);
+      return sibling.type == type && _isTextMedia(sibling);
+    }
+
+    while (start > 0 && same(start - 1)) {
       start--;
     }
-    while (end + 1 < parent.childCount && _isTextMedia(parent.child(end + 1))) {
+    while (end + 1 < parent.childCount && same(end + 1)) {
       end++;
     }
-    var images = 0, videos = 0;
-    for (var i = start; i <= end; i++) {
-      final sibling = parent.child(i);
-      if (sibling.type == 'image') images++;
-      if (sibling.type == 'video') videos++;
-    }
-    return (images: images, videos: videos, first: index == start);
+    return (count: end - start + 1, first: index == start);
   }
 
   bool _controls = true;
@@ -335,22 +330,12 @@ class _MediaNodeState extends State<_MediaNode> {
         final group = _textGroup();
         if (!group.first) return const SizedBox.shrink();
         final t = context.l10n.editor.toolbar;
-        final images = group.images;
-        final videos = group.videos;
-        final total = images + videos;
-        final mixed = images > 0 && videos > 0;
-        final base = mixed
-            ? t.viewMedia
-            : type == 'image'
-            ? t.viewImage
-            : t.viewVideo;
-        final label = total <= 1
+        final base = type == 'image' ? t.viewImage : t.viewVideo;
+        final label = group.count <= 1
             ? base
-            : '$base${t.mediaCount(images: images, videos: videos)}';
-        final icon = mixed
-            ? LucideIcons.images
-            : type == 'image'
-            ? (total > 1 ? LucideIcons.images : LucideIcons.image)
+            : '$base${t.mediaItemCount(count: group.count)}';
+        final icon = type == 'image'
+            ? (group.count > 1 ? LucideIcons.images : LucideIcons.image)
             : LucideIcons.video;
         return MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -381,10 +366,10 @@ class _MediaNodeState extends State<_MediaNode> {
         } else {
           final video = _video,
               port = video?.port,
-              ratio = (_video?.geometry.value.naturalAspect ?? 16 / 9).clamp(
-                4 / 5,
-                16 / 9,
-              ),
+              natural = video?.geometry.value.naturalAspect,
+              ratio = natural != null && natural.isFinite && natural > 0
+                  ? natural
+                  : 16 / 9,
               width = math.min(widget.view.width, 480 * ratio);
           child = SizedBox(
             width: width,
@@ -397,7 +382,12 @@ class _MediaNodeState extends State<_MediaNode> {
                   initialData: widget.host._mediaSources.get((_name, true)),
                   builder: (context, poster) => poster.data == null
                       ? ColoredBox(color: context.theme.colors.fill)
-                      : _image(poster.data!.path, fit: BoxFit.cover),
+                      : _image(
+                          poster.data!.path,
+                          fit: BoxFit.contain,
+                          width: width,
+                          height: width / ratio,
+                        ),
                 ),
                 if (port != null && video!.state.value.isInitialized)
                   Center(
@@ -596,27 +586,32 @@ class _ImageFlightState extends State<_ImageFlight> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final size = applyBoxFit(
-        BoxFit.contain,
-        widget.cardSize,
-        constraints.biggest,
-      ).destination;
-      return Center(
-        child: SizedBox.fromSize(
-          size: size,
-          child: AnimatedBuilder(
-            animation: widget.animation,
-            builder: (context, child) => MClip.circular(
-              radius: widget.radius * (1 - widget.animation.value),
-              child: child!,
+      final source = widget.cardSize.aspectRatio;
+      final target = widget.frame.image.width / widget.frame.image.height;
+      return AnimatedBuilder(
+        animation: widget.animation,
+        builder: (context, child) {
+          final progress = widget.animation.value.clamp(0, 1);
+          final size = applyBoxFit(
+            BoxFit.contain,
+            Size(source + (target - source) * progress, 1),
+            constraints.biggest,
+          ).destination;
+          return Center(
+            child: SizedBox.fromSize(
+              size: size,
+              child: MClip.circular(
+                radius: widget.radius * (1 - progress),
+                child: child!,
+              ),
             ),
-            child: RawImage(
-              image: _frame.image,
-              scale: _frame.scale,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-            ),
-          ),
+          );
+        },
+        child: RawImage(
+          image: _frame.image,
+          scale: _frame.scale,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
         ),
       );
     },
