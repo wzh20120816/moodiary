@@ -308,17 +308,23 @@ extension _HostLoading on MoodiaryEditorHost {
             _configuration.initialContent == content
         ? _configuration.initialContentText
         : contentText;
-    final inline = _inlineMediaText(loaded, contentText: effectiveContentText);
+    final restored = _restoreMediaText(
+      loaded,
+      contentText: effectiveContentText,
+    );
     final metadata = effectiveContentText == contentText
-        ? inline.metadata
-        : await _metadataForContentText(inline.metadata, effectiveContentText);
+        ? restored.metadata
+        : await _metadataForContentText(
+            restored.metadata,
+            effectiveContentText,
+          );
     if (_disposed || generation != _generation) return;
     _loadingContent = null;
     _installDocument((
-      doc: inline.doc,
-      error: inline.error,
+      doc: restored.doc,
+      error: restored.error,
       metadata: metadata,
-      imageNodes: inline.imageNodes,
+      imageNodes: restored.imageNodes,
     ), contentText: effectiveContentText);
     _notifyHost();
   }

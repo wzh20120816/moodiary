@@ -99,10 +99,8 @@ extension _Gestures on TiptapEditorState {
       if (chip != null && open) {
         widget.onReferenceTap?.call((chip.attrs['id'] ?? '').toString());
       }
-      if (link != null &&
-          (open || widget.linkOpensOnTap?.call(link.href) == true)) {
+      if (link != null && open) {
         widget.onLinkTap?.call(link.href);
-        if (!open) return;
       }
     }
     final atom = doc.nodeAt(position);

@@ -281,6 +281,7 @@ class DiaryEditSession extends ChangeNotifier with WidgetsBindingObserver {
             before: before,
             after: after,
             at: savedAt,
+            firstSave: isDraft,
           );
         }
       }

@@ -39,7 +39,7 @@ class MoodiaryEditorHost extends ChangeNotifier {
     _loading = _largeDocument;
     final initial = _loading
         ? _loadDocument('')
-        : _inlineMediaText(
+        : _restoreMediaText(
             _loadDocument(
               content,
               contentText: configuration.initialContentText,
@@ -549,7 +549,7 @@ class MoodiaryEditorHost extends ChangeNotifier {
     } else {
       _loadingContent = null;
       _installDocument(
-        _inlineMediaText(
+        _restoreMediaText(
           _loadDocument(content, contentText: contentText),
           contentText: contentText,
         ),

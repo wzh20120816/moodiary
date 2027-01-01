@@ -18,14 +18,18 @@ Diary diary(String id, String contentText) => Diary(
   type: 'tiptap',
 );
 
+void useTempAppSupport() {
+  final root = Directory.systemTemp.createTempSync('diary-history-test');
+  PlatformService.get().applicationSupportPath = root.path;
+  addTearDown(() {
+    PlatformService.resetForTesting();
+    if (root.existsSync()) root.deleteSync(recursive: true);
+  });
+}
+
 void main() {
   test('legacy UUIDv7 diary falls back to its creation time', () async {
-    final root = Directory.systemTemp.createTempSync('diary-history-test');
-    PlatformService.get().applicationSupportPath = root.path;
-    addTearDown(() {
-      PlatformService.resetForTesting();
-      if (root.existsSync()) root.deleteSync(recursive: true);
-    });
+    useTempAppSupport();
 
     // First 48 bits encode 2023-11-14T22:13:20Z, and the version nibble is 7.
     const id = '018bcfe5-6800-7000-8000-000000000001';
@@ -46,5 +50,36 @@ void main() {
     expect(history.firstCompletedAt, isNot(savedAt));
     expect(history.entries.single.time, savedAt);
     expect(DiaryHistoryStore.createdAtOf('not-a-uuid'), isNull);
+  });
+
+  test('new diary records its first completion at the first save', () async {
+    useTempAppSupport();
+
+    const id = '018bcfe5-6800-7000-8000-000000000002';
+    final created = DiaryHistoryStore.createdAtOf(id)!;
+    final savedAt = created.add(const Duration(minutes: 2));
+
+    await DiaryHistoryStore.record(
+      before: diary(id, ''),
+      after: diary(id, 'finished'),
+      at: savedAt,
+      firstSave: true,
+    );
+
+    var history = await DiaryHistoryStore.read(id);
+    expect(history, isNotNull);
+    expect(history!.createdAt, created);
+    expect(history.firstCompletedAt, savedAt);
+    expect(history.entries.single.time, savedAt);
+
+    final editedAt = savedAt.add(const Duration(hours: 1));
+    await DiaryHistoryStore.record(
+      before: diary(id, 'finished'),
+      after: diary(id, 'edited'),
+      at: editedAt,
+    );
+    history = await DiaryHistoryStore.read(id);
+    expect(history!.firstCompletedAt, savedAt);
+    expect(history.entries.last.time, editedAt);
   });
 }

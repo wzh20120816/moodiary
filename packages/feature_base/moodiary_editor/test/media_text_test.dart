@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tiptap/flutter_tiptap.dart' as ft;
 import 'package:moodiary_content/moodiary_content.dart';
 import 'package:moodiary_editor/moodiary_editor.dart';
-import 'package:moodiary_i18n/moodiary_i18n.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +39,18 @@ void main() {
     'attrs': {'src': src, 'name': name, 'displayMode': displayMode},
   };
 
+  Map<String, Object?> text(String value, {MediaLink? link}) => {
+    'type': 'text',
+    'text': value,
+    if (link != null)
+      'marks': [
+        {
+          'type': 'link',
+          'attrs': {'href': link.href},
+        },
+      ],
+  };
+
   MediaLink? mediaLinkOf(ft.Node node) {
     for (final mark in node.marks) {
       if (mark.type != 'link') continue;
@@ -48,6 +59,24 @@ void main() {
       if (link != null) return link;
     }
     return null;
+  }
+
+  List<ft.Node> nodesOf(ft.Node doc, String type) {
+    final nodes = <ft.Node>[];
+    doc.descendants((node, position, parent, index) {
+      if (node.type == type) nodes.add(node);
+      return true;
+    });
+    return nodes;
+  }
+
+  List<ft.Node> mediaNodes(ft.Node doc) {
+    final nodes = <ft.Node>[];
+    doc.descendants((node, position, parent, index) {
+      if (node.type == 'image' || node.type == 'video') nodes.add(node);
+      return true;
+    });
+    return nodes;
   }
 
   List<ft.Node> mediaLinkNodes(ft.Node doc) {
@@ -59,40 +88,58 @@ void main() {
     return nodes;
   }
 
-  test('legacy text media becomes ordered per-type inline links', () {
+  test('legacy media links become media nodes again', () {
+    final images = MediaLink(MediaKind.image, const [
+      MediaLinkItem(src: 'image-1.png', name: 'one'),
+      MediaLinkItem(src: 'image-2.png', name: 'two'),
+    ]);
+    final video = MediaLink(MediaKind.video, const [
+      MediaLinkItem(src: 'video-1.mp4', name: 'clip'),
+    ]);
     final h = host(
       docJson([
-        paragraph('123'),
-        media('image', 'image-1.png', 'one', displayMode: 'text'),
-        media('image', 'image-2.png', 'two', displayMode: 'text'),
-        media('video', 'video-1.mp4', 'clip', displayMode: 'text'),
+        {
+          'type': 'paragraph',
+          'content': [
+            text('123'),
+            text(' '),
+            text('view images 2', link: images),
+            text(' '),
+            text('view video', link: video),
+          ],
+        },
         paragraph('456'),
       ]),
     );
 
     final doc = h.editor.state.doc;
-    final t = l10n.editor.toolbar;
-    final links = mediaLinkNodes(doc);
-    expect(links, hasLength(2));
-    expect(links.map((node) => node.text).toList(), [
-      '${t.viewImage}${t.mediaItemCount(count: 2)}',
-      t.viewVideo,
+    expect(mediaLinkNodes(doc), isEmpty);
+    expect(doc.content.map((node) => node.type).toList(), [
+      'paragraph',
+      'image',
+      'image',
+      'video',
+      'paragraph',
     ]);
-    final image = mediaLinkOf(links[0])!;
-    expect(image.kind, MediaKind.image);
-    expect(image.items.map((item) => item.src), ['image-1.png', 'image-2.png']);
-    final video = mediaLinkOf(links[1])!;
-    expect(video.kind, MediaKind.video);
-    expect(video.items.single.src, 'video-1.mp4');
-
-    final content = TiptapContent.parse(doc.toJsonString());
-    expect(content.media.images, ['image-1.png', 'image-2.png']);
-    expect(content.media.videos, ['video-1.mp4']);
-    expect(content.mediaNames['image-1.png'], 'one');
-    expect(content.mediaNames['video-1.mp4'], 'clip');
+    final restored = mediaNodes(doc);
+    expect(restored.map((node) => node.attrs['src']).toList(), [
+      'image-1.png',
+      'image-2.png',
+      'video-1.mp4',
+    ]);
+    expect(restored.map((node) => node.attrs['name']).toList(), [
+      'one',
+      'two',
+      'clip',
+    ]);
+    expect(restored.map((node) => node.attrs['displayMode']).toList(), [
+      'text',
+      'text',
+      'text',
+    ]);
   });
 
-  test('setting the selected image to text converts it in place', () async {
+  test('changing a media node to text keeps it switchable', () async {
     final h = host(
       docJson([paragraph('hello'), media('image', 'image-1.png', 'one')]),
     );
@@ -106,16 +153,28 @@ void main() {
 
     await h.exec(EditorCommand.setMediaDisplay, {'mode': 'text'});
 
-    final doc = h.editor.state.doc;
-    final links = mediaLinkNodes(doc);
-    expect(links, hasLength(1));
-    expect(mediaLinkOf(links.single)!.kind, MediaKind.image);
-    expect(mediaLinkOf(links.single)!.items.single.src, 'image-1.png');
-    var images = 0;
-    doc.descendants((node, at, parent, index) {
-      if (node.type == 'image') images++;
+    var doc = h.editor.state.doc;
+    expect(mediaLinkNodes(doc), isEmpty);
+    var images = nodesOf(doc, 'image');
+    expect(images, hasLength(1));
+    expect(images.single.attrs['displayMode'], 'text');
+
+    int? at;
+    doc.descendants((node, position, parent, index) {
+      if (node.type == 'image') at = position;
       return true;
     });
-    expect(images, 0);
+    h.editor.setSelection(ft.NodeSelection(doc, at!));
+    await h.exec(EditorCommand.setMediaDisplay, {'mode': 'thumbnail'});
+    doc = h.editor.state.doc;
+    images = nodesOf(doc, 'image');
+    expect(images.single.attrs['displayMode'], 'thumbnail');
+
+    h.editor.setSelection(ft.NodeSelection(doc, at!));
+    await h.exec(EditorCommand.setMediaDisplay, {'mode': 'large'});
+    doc = h.editor.state.doc;
+    images = nodesOf(doc, 'image');
+    expect(mediaLinkNodes(doc), isEmpty);
+    expect(images.single.attrs['displayMode'], isNull);
   });
 }

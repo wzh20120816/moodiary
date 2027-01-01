@@ -8,14 +8,14 @@ All notable changes to this project will be documented in this file.
 
 - Android 新增高德 3D 原生地图，支持矢量底图、地点范围、标记与地图手势；未配置高德 Key、未同意隐私说明或非 Android 端时继续使用原栅格地图，地图服务设置中提供开关
 - 新增生气、疲惫、紧张、平静、激动、感动 6 种心情；日记编辑与筛选现支持全部 11 种心情，旧数据会自动迁移
-- 首页默认隐藏日记正文与媒体封面，日期、地点、天气等元信息保持显示，点击右上角眼睛图标可切换
+  - 首页默认显示日记正文与媒体封面，点击右上角眼睛图标可隐藏
 - 编辑器图片和视频支持大图、缩略图和文字三种展示方式；相邻的文字媒体会自动合并，混合内容显示“查看媒体”，纯图片或纯视频保留对应名称及数量，文字标签改为带图标的无边框蓝色文字
 - 视频全屏播放页支持保存到相册
 - 日记编辑页新增详情面板，显示创建时间、首次完成时间和最后更改时间，并可进入更改记录页查看每次保存的修改内容
 
 ### 问题修复
 
-- 修复没有变更历史的旧日记在首次保存后把首次完成时间显示为本次保存时间的问题，现回退到日记创建时间
+  - 修复首次完成时间：新建日记在首次保存时记录首次完成时间，没有变更历史的旧日记仍回退到创建时间
 - 修复横屏视频在内嵌卡片和全屏播放时被拉伸或方向错误的问题，优先使用视频封面缩略图的真实宽高比
 - 修复前次视频横屏修复无效的问题，编辑器内联视频同样采用封面宽高比
 
@@ -25,14 +25,14 @@ All notable changes to this project will be documented in this file.
 
 - Android now uses the official AMap 3D native map with vector tiles, place ranges, markers and gestures; other platforms, missing keys and declined privacy consent keep the raster map, with a toggle in map service settings
 - Added six moods: angry, tired, nervous, calm, excited and moved; editing and filtering now support all eleven moods, with automatic migration of existing data
-- Home now hides only diary text and media covers by default; dates, places, weather and other metadata stay visible, and the eye button at the top right toggles them
-- Images and videos in the editor support large, thumbnail and text display modes; adjacent text-mode media merge into a single blue borderless link with an icon, using “View media” for mixed groups and the matching label and counts for images or videos only
+ - Home now shows diary text and media covers by default; the eye button at the top right hides them
+ - Images and videos in the editor support large, thumbnail and text display modes; adjacent text-mode media merge into a single blue borderless label with an icon, using “View media” for mixed groups and the matching label and counts for images or videos only
 - Videos can be saved to the gallery from the fullscreen player
 - The editor now has a details panel showing creation, first completion and last modified times, plus a change history page listing each saved edit
 
 ### Bug Fixes
 
-- Fixed old diaries without any change history showing today's save time as their first completion time; it now falls back to the diary's creation time
+ - First completion time: new diaries record it on their first save, while older diaries without change history still fall back to their creation time
 - Fixed landscape videos being stretched or rotated in inline cards and fullscreen playback by preferring the cover thumbnail's display aspect ratio
 - Fixed the previous landscape video fix not taking effect; inline editor videos now use the cover aspect ratio as well
 

@@ -26,7 +26,6 @@ class TiptapEditor extends StatefulWidget {
     this.nodeViews = const {},
     this.nodeHeightEstimator,
     this.onLinkTap,
-    this.linkOpensOnTap,
     this.onReferenceTap,
     this.onPasteText,
     this.onPasteImage,
@@ -39,9 +38,6 @@ class TiptapEditor extends StatefulWidget {
   final TiptapNodeHeightEstimator? nodeHeightEstimator;
 
   final ValueChanged<String>? onLinkTap, onReferenceTap;
-
-  /// Lets the host open selected links on a plain tap while editing.
-  final bool Function(String href)? linkOpensOnTap;
 
   final TiptapPasteText? onPasteText;
 

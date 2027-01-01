@@ -85,9 +85,11 @@ abstract final class DiaryHistoryStore {
     required Diary? before,
     required Diary after,
     required DateTime at,
+    bool firstSave = false,
   }) {
     final write = _pending.then(
-      (_) => _record(before: before, after: after, at: at),
+      (_) =>
+          _record(before: before, after: after, at: at, firstSave: firstSave),
     );
     _pending = write.catchError((_) {});
     return write;
@@ -97,6 +99,7 @@ abstract final class DiaryHistoryStore {
     required Diary? before,
     required Diary after,
     required DateTime at,
+    required bool firstSave,
   }) async {
     if (after.id.isEmpty) return;
     final existing = await _readFile(after.id);
@@ -114,9 +117,10 @@ abstract final class DiaryHistoryStore {
     final createdAt = existing?.createdAt ?? createdAtOf(after.id) ?? at;
     final history = DiaryHistory(
       createdAt: createdAt,
-      // Diaries written before change tracking have no first-save entry. Their
-      // first save happened when they were created, not at today's edit.
-      firstCompletedAt: existing?.firstCompletedAt ?? createdAt,
+      // Newer histories have no first-save entry until the first write. Older
+      // diaries written before change tracking used their creation time.
+      firstCompletedAt:
+          existing?.firstCompletedAt ?? (firstSave ? at : createdAt),
       entries: entries,
     );
     await _writeFile(after.id, history);

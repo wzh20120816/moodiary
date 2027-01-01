@@ -1,39 +1,7 @@
 part of 'editor_widget.dart';
 
-MediaLink? _textMediaLink(ft.Node node) {
-  if (node.type != 'image' && node.type != 'video') return null;
-  if (node.attrs['displayMode'] != 'text') return null;
-  final src = node.attrs['src'];
-  if (src is! String || src.isEmpty) return null;
-  final name = node.attrs['name'];
-  return MediaLink(node.type == 'image' ? MediaKind.image : MediaKind.video, [
-    MediaLinkItem(src: src, name: name is String ? name : ''),
-  ]);
-}
-
-String _mediaLinkLabel(MediaKind kind, int count) {
-  final t = l10n.editor.toolbar;
-  final base = kind == MediaKind.image ? t.viewImage : t.viewVideo;
-  return count > 1 ? '$base${t.mediaItemCount(count: count)}' : base;
-}
-
-ft.Node _mediaLinkText(
-  ft.Schema schema,
-  MediaLink link, {
-  List<ft.Mark> keep = const [],
-}) {
-  final marks = schema.addMark([
-    for (final mark in keep)
-      if (mark.type != 'link') mark,
-  ], schema.mark('link', {'href': link.href}));
-  return schema.node(
-    'text',
-    text: _mediaLinkLabel(link.kind, link.items.length),
-    marks: marks,
-  );
-}
-
-({MediaLink link})? _textMediaLinkMark(ft.Node node) {
+/// The media link mark left behind by 2.20.0's text display mode, if any.
+({MediaLink link})? _textMediaLink(ft.Node node) {
   if (!node.isText) return null;
   for (final mark in node.marks) {
     if (mark.type != 'link') continue;
@@ -44,78 +12,88 @@ ft.Node _mediaLinkText(
   return null;
 }
 
-bool _mediaLinkSeparator(ft.Node node) =>
-    node.type == 'hardBreak' ||
-    node.isText &&
-        (node.text ?? '').trimRight().length < (node.text ?? '').length;
+bool _isRestorableMediaLink(MediaLink link) =>
+    link.kind == MediaKind.image || link.kind == MediaKind.video;
 
-ft.Node _appendMediaLink(ft.Node paragraph, MediaLink link) {
-  final children = [for (final child in paragraph.content) child];
-  var last = children.length - 1;
-  while (last >= 0 &&
-      children[last].isText &&
-      (children[last].text ?? '').trim().isEmpty) {
-    last--;
-  }
-  if (last >= 0) {
-    final child = children[last];
-    final existing = _textMediaLinkMark(child);
-    if (existing != null && existing.link.kind == link.kind) {
-      final merged = MediaLink(link.kind, [
-        ...existing.link.items,
-        ...link.items,
-      ]);
-      children[last] = _mediaLinkText(
-        paragraph.schema,
-        merged,
-        keep: child.marks,
-      );
-      return paragraph.copy(ft.Fragment(children));
+void _trimTrailingSpace(List<ft.Node> nodes) {
+  while (nodes.isNotEmpty) {
+    final last = nodes.last;
+    if (!last.isText) return;
+    final text = last.text ?? '';
+    final trimmed = text.replaceFirst(RegExp(r'\s+$'), '');
+    if (trimmed == text) return;
+    nodes.removeLast();
+    if (trimmed.isNotEmpty) {
+      nodes.add(last.schema.node('text', text: trimmed, marks: last.marks));
     }
   }
-  if (children.isNotEmpty && !_mediaLinkSeparator(children.last)) {
-    children.add(paragraph.schema.node('text', text: ' '));
-  }
-  children.add(_mediaLinkText(paragraph.schema, link));
-  return paragraph.copy(ft.Fragment(children));
 }
 
-ft.Node _normalizeMediaText(ft.Node doc) {
-  ft.Node normalize(ft.Node node) {
-    if (node.isTextblock || node.isLeaf || node.childCount == 0) return node;
-    final out = <ft.Node>[];
-    var changed = false;
-    for (final child in node.content) {
-      final link = _textMediaLink(child);
-      if (link != null) {
-        changed = true;
-        final schema = child.schema;
-        final paragraph =
-            out.isNotEmpty &&
-                out.last.isTextblock &&
-                schema.nodes[out.last.type]?.code != true
-            ? out.removeLast()
-            : schema.node('paragraph');
-        out.add(_appendMediaLink(paragraph, link));
-      } else {
-        final next = normalize(child);
-        if (!identical(next, child)) changed = true;
-        out.add(next);
-      }
+List<ft.Node> _mediaNodesFromLink(MediaLink link, ft.Schema schema) {
+  final type = link.kind == MediaKind.image ? 'image' : 'video';
+  return [
+    for (final item in link.items)
+      schema.node(
+        type,
+        attrs: {'src': item.src, 'name': item.name, 'displayMode': 'text'},
+      ),
+  ];
+}
+
+List<ft.Node> _restoreMediaTextblock(ft.Node node) {
+  final out = <ft.Node>[];
+  final pending = <ft.Node>[];
+  var changed = false;
+
+  void flush() {
+    if (pending.isEmpty) return;
+    _trimTrailingSpace(pending);
+    if (pending.isNotEmpty) {
+      out.add(node.copy(ft.Fragment([...pending])));
     }
-    if (!changed) return node;
-    return node.schema.node(node.type, attrs: node.attrs, content: out);
+    pending.clear();
   }
 
-  return normalize(doc);
+  for (final child in node.content) {
+    final media = _textMediaLink(child);
+    if (media == null || !_isRestorableMediaLink(media.link)) {
+      pending.add(child);
+      continue;
+    }
+    changed = true;
+    flush();
+    out.addAll(_mediaNodesFromLink(media.link, node.schema));
+  }
+  flush();
+  return changed ? out : [node];
 }
 
-_LoadedDocument _inlineMediaText(
+List<ft.Node> _restoreMediaTextNodes(ft.Node node) {
+  if (node.isTextblock) return _restoreMediaTextblock(node);
+  if (node.isLeaf || node.childCount == 0) return [node];
+  final out = <ft.Node>[];
+  var changed = false;
+  for (final child in node.content) {
+    final next = _restoreMediaTextNodes(child);
+    if (next.length == 1 && identical(next.single, child)) {
+      out.add(child);
+    } else {
+      changed = true;
+      out.addAll(next);
+    }
+  }
+  if (!changed) return [node];
+  return [node.copy(ft.Fragment(out))];
+}
+
+/// Older builds stored the text display mode as inline links. Restore those
+/// links to media nodes so the display mode stays switchable from the editor.
+_LoadedDocument _restoreMediaText(
   _LoadedDocument loaded, {
   String? contentText,
 }) {
   if (loaded.error != null) return loaded;
-  final doc = _normalizeMediaText(loaded.doc);
+  final doc = _restoreMediaTextNodes(loaded.doc).single;
   if (identical(doc, loaded.doc)) return loaded;
   final imageNodes = <String, List<ft.Node>>{};
   return (
@@ -128,25 +106,4 @@ _LoadedDocument _inlineMediaText(
     ),
     imageNodes: imageNodes,
   );
-}
-
-extension _HostMediaText on MoodiaryEditorHost {
-  bool _convertSelectedMediaText() {
-    if (readOnly) return false;
-    final selection = editor.state.selection;
-    final node = editor.state.doc.nodeAt(selection.from);
-    if (selection is! ft.NodeSelection ||
-        node == null ||
-        (node.type != 'image' && node.type != 'video')) {
-      return false;
-    }
-    final tr = editor.state.tr
-      ..step(ft.AttrStep(selection.from, 'displayMode', 'text'));
-    final next = _normalizeMediaText(tr.doc);
-    if (!identical(next, tr.doc)) {
-      tr.replace(0, tr.doc.content.size, ft.Slice(next.content, 0, 0));
-    }
-    editor.apply(tr);
-    return true;
-  }
 }
