@@ -11,7 +11,7 @@ CREATE TABLE diaries (
   time          INTEGER NOT NULL,
   last_modified INTEGER NOT NULL,
   show          INTEGER NOT NULL,
-  mood_level    INTEGER CHECK (mood_level BETWEEN 1 AND 5),
+  mood_level    INTEGER CHECK (mood_level BETWEEN 1 AND 11),
   type          TEXT NOT NULL,
   aspect        REAL,
   place_id      TEXT,

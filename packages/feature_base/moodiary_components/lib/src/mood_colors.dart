@@ -20,6 +20,12 @@ extension DiaryMoodAppearance on DiaryMood {
     .okay => l10n.common.moodOkay,
     .good => l10n.common.moodGood,
     .great => l10n.common.moodGreat,
+    .angry => l10n.common.moodAngry,
+    .tired => l10n.common.moodTired,
+    .nervous => l10n.common.moodNervous,
+    .calm => l10n.common.moodCalm,
+    .excited => l10n.common.moodExcited,
+    .moved => l10n.common.moodMoved,
   };
 
   String label(BuildContext context) => labelOf(context.l10n);

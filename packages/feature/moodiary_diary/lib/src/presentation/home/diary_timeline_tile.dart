@@ -136,9 +136,7 @@ class DiaryTimelineTile extends StatelessWidget {
               child: dayStart
                   ? Padding(
                       padding: const .only(top: _kFramePadV),
-                      child: _DateColumn(
-                        stamp: stamp,
-                      ),
+                      child: _DateColumn(stamp: stamp),
                     )
                   : null,
             ),
@@ -171,9 +169,8 @@ class DiaryTimelineTile extends StatelessWidget {
 
 class _DateColumn extends StatelessWidget {
   final DateTime stamp;
-  final bool hidden;
 
-  const _DateColumn({required this.stamp, this.hidden = false});
+  const _DateColumn({required this.stamp});
 
   @override
   Widget build(BuildContext context) {
@@ -182,16 +179,14 @@ class _DateColumn extends StatelessWidget {
       crossAxisAlignment: .end,
       children: [
         Text(
-          hidden ? maskHomeText('${stamp.day}') : '${stamp.day}',
+          '${stamp.day}',
           style: typo.titleMedium.emphasized.text.copyWith(
             height: 1.05,
             fontFeatures: const [.tabularFigures()],
           ),
         ),
         Text(
-          hidden
-              ? maskHomeText(TimeFormat.weekdayShort(stamp))
-              : TimeFormat.weekdayShort(stamp),
+          TimeFormat.weekdayShort(stamp),
           maxLines: 1,
           overflow: .clip,
           style: typo.labelSmall.textMuted.copyWith(height: 1.1),

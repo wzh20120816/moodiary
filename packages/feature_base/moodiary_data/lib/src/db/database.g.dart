@@ -97,7 +97,7 @@ class Diaries extends Table with TableInfo<Diaries, DiaryRow> {
     true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    $customConstraints: 'CHECK (mood_level BETWEEN 1 AND 5)',
+    $customConstraints: 'CHECK (mood_level BETWEEN 1 AND 11)',
   );
   static const VerificationMeta _typeMeta = const VerificationMeta('type');
   late final GeneratedColumn<String> type = GeneratedColumn<String>(

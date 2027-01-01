@@ -129,9 +129,13 @@ void main() {
       final moods = payload['moods']! as Map<String, dynamic>;
       final distribution = moods['distribution']! as Map<String, dynamic>;
 
-      expect(payload['visibleDiaries'], 6);
+      final recorded = DiaryMood.values.length;
+      expect(payload['visibleDiaries'], recorded + 1);
       expect(distribution.values, everyElement(1));
-      expect(moods['recordedDiaries'], 5);
+      expect(distribution.keys, [
+        for (final mood in DiaryMood.values) mood.name,
+      ]);
+      expect(moods['recordedDiaries'], recorded);
       expect(moods['diariesWithoutMood'], 1);
       expect(
         (moods['recordedDiaries']! as int) +

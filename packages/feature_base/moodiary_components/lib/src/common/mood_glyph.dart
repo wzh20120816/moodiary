@@ -84,10 +84,35 @@ class _MoodPainter extends CustomPainter {
       canvas.drawCircle(const Offset(12, 12), 11.5, Paint()..color = fill!);
       stroke.strokeWidth = small ? 3 : 2.6;
       final eyeY = mood == .awful ? 10.6 : 9.6;
-      canvas.drawPoints(ui.PointMode.points, [
-        Offset(9, eyeY),
-        Offset(15, eyeY),
-      ], stroke);
+      switch (mood!) {
+        case .tired || .calm || .moved:
+          for (final x in [9.0, 15.0]) {
+            canvas.drawArc(
+              Rect.fromCircle(center: Offset(x, eyeY + .6), radius: 1.4),
+              0.15 * math.pi,
+              0.7 * math.pi,
+              false,
+              stroke,
+            );
+          }
+        case .excited:
+          for (final x in [9.0, 15.0]) {
+            canvas
+              ..drawLine(Offset(x - 1.4, eyeY), Offset(x + 1.4, eyeY), stroke)
+              ..drawLine(Offset(x, eyeY - 1.4), Offset(x, eyeY + 1.4), stroke);
+          }
+        default:
+          canvas.drawPoints(ui.PointMode.points, [
+            Offset(9, eyeY),
+            Offset(15, eyeY),
+          ], stroke);
+      }
+      if (mood == .angry || mood == .nervous) {
+        final browY = eyeY - 2.2;
+        canvas
+          ..drawLine(Offset(7.2, browY + 1.1), Offset(10.2, browY), stroke)
+          ..drawLine(Offset(16.8, browY + 1.1), Offset(13.8, browY), stroke);
+      }
       stroke.strokeWidth = small ? 2.1 : 1.8;
       final mouth = Path();
       switch (mood!) {
@@ -122,8 +147,43 @@ class _MoodPainter extends CustomPainter {
               radius: const Radius.circular(5.6),
             )
             ..close();
+        case .angry:
+          mouth
+            ..moveTo(16.5, 16.6)
+            ..cubicTo(16.5, 16.6, 14.8, 14.6, 12, 14.6)
+            ..cubicTo(9.2, 14.6, 7.5, 16.6, 7.5, 16.6);
+        case .tired:
+          mouth.addOval(
+            Rect.fromCircle(center: const Offset(12, 16), radius: 1.2),
+          );
+        case .nervous:
+          mouth
+            ..moveTo(8, 15.8)
+            ..cubicTo(9.3, 14.3, 10.7, 17.1, 12, 15.7)
+            ..cubicTo(13.3, 14.3, 14.7, 17.1, 16, 15.8);
+        case .calm:
+          mouth
+            ..moveTo(9, 14.6)
+            ..cubicTo(9, 14.6, 10.3, 15.8, 12, 15.8)
+            ..cubicTo(13.7, 15.8, 15, 14.6, 15, 14.6);
+        case .excited:
+          mouth.addOval(
+            Rect.fromCenter(
+              center: const Offset(12, 15.6),
+              width: 7,
+              height: 5.2,
+            ),
+          );
+        case .moved:
+          mouth
+            ..moveTo(9.2, 14.8)
+            ..cubicTo(9.2, 14.8, 10.4, 15.7, 12, 15.7)
+            ..cubicTo(13.6, 15.7, 14.8, 14.8, 14.8, 14.8);
       }
       canvas.drawPath(mouth, stroke);
+      if (mood == .moved) {
+        canvas.drawCircle(const Offset(8.5, 12.6), 1.1, stroke);
+      }
     }
     canvas.restore();
   }

@@ -90,7 +90,7 @@ class MoodiaryDatabase extends _$MoodiaryDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,7 +121,7 @@ class MoodiaryDatabase extends _$MoodiaryDatabase {
                 final legacy = LegacyMood.fromName(row.read<String>('mood'));
                 await customStatement(
                   'UPDATE diaries SET mood_level = ? WHERE id = ?',
-                  [legacy?.mood?.score, row.read<String>('id')],
+                  [legacy?.mood?.code, row.read<String>('id')],
                 );
                 if (legacy?.scene case final scene?) {
                   await customStatement(
@@ -253,6 +253,9 @@ ON CONFLICT(id) DO UPDATE SET deleted = 1, last_modified = excluded.last_modifie
                 'INSERT OR REPLACE INTO embed_queue (diary_id, enqueued_at) SELECT id, ? FROM diaries',
                 [dbTime(DateTime.timestamp())],
               );
+            },
+            from4To5: (m, schema) async {
+              await m.alterTable(TableMigration(schema.diaries));
             },
           ),
         ),

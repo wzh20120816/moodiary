@@ -111,7 +111,7 @@ class DiaryRepository {
       time: dbToTime(r.time),
       lastModified: dbToTime(r.lastModified),
       show: r.show != 0,
-      mood: DiaryMood.fromScore(r.moodLevel),
+      mood: DiaryMood.fromCode(r.moodLevel),
       weather: icon == null
           ? null
           : DiaryWeather(
@@ -139,7 +139,7 @@ class DiaryRepository {
     time: dbTime(d.time),
     lastModified: dbTime(d.lastModified),
     show: d.show ? 1 : 0,
-    moodLevel: Value(d.mood?.score),
+    moodLevel: Value(d.mood?.code),
     type: d.type,
     aspect: Value(d.aspect),
     placeId: Value(d.placeId),
@@ -668,7 +668,7 @@ class DiaryRepository {
         contentPreview: preview,
         time: dbToTime(row.read(diary.time)!),
         lastModified: dbToTime(row.read(diary.lastModified)!),
-        mood: DiaryMood.fromScore(row.read(diary.moodLevel)),
+        mood: DiaryMood.fromCode(row.read(diary.moodLevel)),
         weatherIcon: weatherIcon,
         weatherTemp: weatherIcon == null ? null : row.read(diary.weatherTemp),
         placeId: row.read(diary.placeId),
@@ -697,7 +697,7 @@ class DiaryRepository {
         (
           time: dbToTime(row.read(d.time)!),
           categoryId: row.read(d.categoryId),
-          mood: DiaryMood.fromScore(row.read(d.moodLevel)),
+          mood: DiaryMood.fromCode(row.read(d.moodLevel)),
         ),
     ];
   }
@@ -1631,7 +1631,7 @@ extension DiarySearchFilters on MoodiaryDatabase {
     final d = diaries;
     var where = d.show.equals(1);
     if (placeId != null) where = where & d.placeId.equals(placeId);
-    if (mood != null) where = where & d.moodLevel.equals(mood.score);
+    if (mood != null) where = where & d.moodLevel.equals(mood.code);
     if (tagName != null) where = where & _hasLiveTag(tagName);
     if (categoryId != null) where = where & d.categoryId.equals(categoryId);
     if (start != null) {

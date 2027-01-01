@@ -50,6 +50,12 @@ moodBad: Bad
 moodOkay: Okay
 moodGood: Good
 moodGreat: Great
+moodAngry: Angry
+moodTired: Tired
+moodNervous: Nervous
+moodCalm: Calm
+moodExcited: Excited
+moodMoved: Moved
 moodUnset: Not recorded
 details: Details
 detailsPane: Details pane

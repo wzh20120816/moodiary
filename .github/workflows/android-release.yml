@@ -92,7 +92,20 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK: ${{ steps.ndk.outputs.ndk-path }}
+          AMAP_ANDROID_KEY: ${{ secrets.AMAP_ANDROID_KEY }}
         run: flutter build apk --flavor production --release --target-platform android-arm64
+
+      - name: Verify AMap SDK Packaging
+        run: |
+          apk=mobile/build/app/outputs/flutter-apk/app-production-release.apk
+          unzip -l "$apk" | grep -q 'lib/arm64-v8a/libAMapSDK_MAP_v11_3_300.so' || {
+            echo 'AMap 3D map native library is missing from the APK.' >&2
+            exit 1
+          }
+          unzip -l "$apk" | grep -q 'assets/map_assets/' || {
+            echo 'AMap map assets are missing from the APK.' >&2
+            exit 1
+          }
 
       - name: Verify APK Native Libraries & Signing Block
         run: |

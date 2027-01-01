@@ -1,6 +1,7 @@
 package cn.yooss.moodiary_native
 
 import android.content.Intent
+import android.app.Application
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -13,6 +14,7 @@ class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewInt
     private var permission: NotificationPermission? = null
     private var location: DeviceLocation? = null
     private var reminders: ReminderNotifications? = null
+    private var amap: AmapSdk? = null
     private var activityBinding: ActivityPluginBinding? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -35,6 +37,13 @@ class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewInt
         reminders = ReminderNotifications(binding.applicationContext, ReminderNotificationsEvents(messenger)).also {
             ReminderNotificationsApi.setUp(messenger, it)
         }
+        amap = AmapSdk(binding.applicationContext as Application, messenger).also {
+            AmapSdkApi.setUp(messenger, it)
+            binding.platformViewRegistry.registerViewFactory(
+                "cn.yooss.moodiary/amap",
+                AmapViewFactory(it),
+            )
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -49,8 +58,11 @@ class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewInt
         NotificationPermissionApi.setUp(messenger, null)
         LocationApi.setUp(messenger, null)
         ReminderNotificationsApi.setUp(messenger, null)
+        AmapSdkApi.setUp(messenger, null)
         onDetachedFromActivity()
         reminders?.detach()
+        amap?.dispose()
+        amap = null
         reminders = null
         permission = null
         location = null
@@ -60,6 +72,7 @@ class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewInt
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         setActivity(binding)
+        amap?.attachActivity(binding.activity)
         binding.addOnNewIntentListener(this)
         permission?.let { binding.addRequestPermissionsResultListener(it) }
         location?.let { binding.addRequestPermissionsResultListener(it) }
@@ -74,6 +87,7 @@ class MoodiaryNativePlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewInt
         permission?.let { activityBinding?.removeRequestPermissionsResultListener(it) }
         location?.let { activityBinding?.removeRequestPermissionsResultListener(it) }
         setActivity(null)
+        amap?.attachActivity(null)
     }
 
     override fun onDetachedFromActivity() {

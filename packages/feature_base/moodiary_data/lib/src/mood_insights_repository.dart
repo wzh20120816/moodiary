@@ -38,7 +38,7 @@ class MoodInsightsRepository {
         MoodInsightEntry(
           id: row.read<String>('id'),
           time: dbToTime(row.read<int>('time')),
-          mood: DiaryMood.fromScore(row.readNullable<int>('mood_level')),
+          mood: DiaryMood.fromCode(row.readNullable<int>('mood_level')),
           preview: row.read<String>('preview'),
         ),
     ];

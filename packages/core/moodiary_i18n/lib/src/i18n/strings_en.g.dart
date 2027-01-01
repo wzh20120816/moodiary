@@ -719,6 +719,12 @@ class _Translations$common$en implements Translations$common$zh {
 	@override String get moodOkay => 'Okay';
 	@override String get moodGood => 'Good';
 	@override String get moodGreat => 'Great';
+	@override String get moodAngry => 'Angry';
+	@override String get moodTired => 'Tired';
+	@override String get moodNervous => 'Nervous';
+	@override String get moodCalm => 'Calm';
+	@override String get moodExcited => 'Excited';
+	@override String get moodMoved => 'Moved';
 	@override String get moodUnset => 'Not recorded';
 	@override String get details => 'Details';
 	@override String get detailsPane => 'Details pane';
@@ -1028,6 +1034,13 @@ class _Translations$diary$en implements Translations$diary$zh {
 	@override String get mapSourceAmap => 'AMap';
 	@override String get mapAmapKey => 'AMap key';
 	@override String get mapAmapNoKey => 'AMap needs a key';
+	@override String get mapAmapNativeTitle => 'AMap vector map';
+	@override String get mapAmapNativeSubtitle => 'Uses AMap\'s official SDK on Android and requires accepting AMap\'s privacy policy';
+	@override String get mapAmapConsentTitle => 'Enable AMap vector map?';
+	@override String get mapAmapConsentBody => 'Showing the interactive vector map on Android shares map data such as device identifiers with AMap. Enable it after reading and accepting the AMap Open Platform privacy policy. Declining keeps the raster map.';
+	@override String get mapAmapPrivacyPolicy => 'Read the AMap privacy policy';
+	@override String get mapAmapEnable => 'Agree and enable';
+	@override String get mapAmapDecline => 'Not now';
 	@override String get mapLoadFailed => 'Map failed to load';
 	@override String get weatherFailed => 'Could not fetch the weather — try again later';
 	@override String weatherFetched({required Object weather}) => 'Weather: ${weather}';
@@ -1217,39 +1230,22 @@ class _Translations$diary$en implements Translations$diary$zh {
 	);
 	@override String recyclePurgeAttachment({required Object photos}) => 'Includes ${photos}';
 	@override String get writeFirstDiary => 'Write your first entry';
-
 	@override String get details => 'Details';
-
 	@override String get detailsCreatedAt => 'Created';
-
 	@override String get detailsFirstCompletedAt => 'First completed';
-
 	@override String get detailsLastModifiedAt => 'Last modified';
-
 	@override String get detailsNotRecorded => 'Not recorded';
-
 	@override String get detailsMore => 'More';
-
 	@override String get historyTitle => 'Change history';
-
 	@override String get historyEmpty => 'No changes recorded yet';
-
 	@override String get historyCreated => 'First save';
-
 	@override String historyText({required Object added, required Object removed}) => 'Text: ${added} characters added, ${removed} removed';
-
 	@override String get historyFormat => 'Adjusted text formatting';
-
 	@override String historyImages({required Object added, required Object removed}) => 'Images: ${added} added, ${removed} removed';
-
 	@override String historyVideos({required Object added, required Object removed}) => 'Videos: ${added} added, ${removed} removed';
-
 	@override String historyAudio({required Object added, required Object removed}) => 'Audio: ${added} added, ${removed} removed';
-
 	@override String historyAttachments({required Object added, required Object removed}) => 'Attachments: ${added} added, ${removed} removed';
-
 	@override String historyFieldChanged({required Object field}) => '${field} changed';
-
 	@override String get historyTimeChanged => 'Date and time changed';
 }
 
@@ -2706,8 +2702,7 @@ class _Translations$editor$toolbar$en implements Translations$editor$toolbar$zh 
 	@override String get viewImage => 'View image';
 	@override String get viewVideo => 'View video';
 	@override String get viewMedia => 'View media';
-	@override String mediaCount({required Object images, required Object videos}) =>
-		' ($images photos, $videos videos)';
+	@override String mediaCount({required Object images, required Object videos}) => ' (${images} photos, ${videos} videos)';
 	@override String get originalSize => 'Original size';
 	@override String get original => 'Original';
 	@override String get moveUp => 'Move up';

@@ -211,13 +211,11 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
   final DateTime month;
   final int? count;
   final double height;
-  final bool hidden;
 
   const _MonthHeaderDelegate({
     required this.month,
     required this.count,
     required this.height,
-    this.hidden = false,
   });
 
   @override
@@ -228,14 +226,11 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      _MonthHeader(month: month, count: count, height: height, hidden: hidden);
+      _MonthHeader(month: month, count: count, height: height);
 
   @override
   bool shouldRebuild(covariant _MonthHeaderDelegate old) =>
-      old.month != month ||
-      old.count != count ||
-      old.height != height ||
-      old.hidden != hidden;
+      old.month != month || old.count != count || old.height != height;
 }
 
 // Read the theme in a child: a parent rebuild in the same frame can skip
@@ -244,13 +239,11 @@ class _MonthHeader extends StatelessWidget {
   final DateTime month;
   final int? count;
   final double height;
-  final bool hidden;
 
   const _MonthHeader({
     required this.month,
     required this.count,
     required this.height,
-    this.hidden = false,
   });
 
   @override
@@ -276,19 +269,13 @@ class _MonthHeader extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  hidden
-                      ? maskHomeText(TimeFormat.monthTitle(month))
-                      : TimeFormat.monthTitle(month),
+                  TimeFormat.monthTitle(month),
                   style: context.theme.typography.titleSmall.emphasized.text,
                 ),
                 if (count != null) ...[
                   const SizedBox(width: 8),
                   Text(
-                    hidden
-                        ? maskHomeText(
-                            context.l10n.diary.timelineMonthCount(count: count!),
-                          )
-                        : context.l10n.diary.timelineMonthCount(count: count!),
+                    context.l10n.diary.timelineMonthCount(count: count!),
                     style: context.theme.typography.labelSmall.textMuted
                         .copyWith(fontFeatures: const [.tabularFigures()]),
                   ),

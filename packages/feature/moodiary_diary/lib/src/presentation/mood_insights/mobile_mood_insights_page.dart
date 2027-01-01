@@ -316,7 +316,8 @@ class _MobileMoodInsightsPageState extends ConsumerState<MobileMoodInsightsPage>
             lessLabel: DiaryMood.awful.label(context),
             moreLabel: DiaryMood.great.label(context),
             colors: [
-              for (final mood in DiaryMood.values) mood.colorOf(context),
+              for (var score = 1; score <= 5; score++)
+                DiaryMood.fromScore(score)!.colorOf(context),
             ],
           ),
         ],

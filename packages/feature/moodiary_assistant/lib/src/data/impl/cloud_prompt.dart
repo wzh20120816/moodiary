@@ -1,4 +1,5 @@
 import 'package:moodiary_agent/moodiary_agent.dart';
+import 'package:moodiary_models/moodiary_models.dart';
 import 'package:moodiary_tools/moodiary_tools.dart';
 
 const _role = '''
@@ -192,14 +193,15 @@ const _color = {
   'description': '#RRGGBB, or null to clear.',
 };
 
-const _metadata = {
+final _metadata = {
   'categoryId': {
     'type': ['string', 'null'],
     'description': 'null clears.',
   },
   'mood': {
     'type': ['string', 'null'],
-    'description': 'awful, bad, okay, good or great. null clears.',
+    'description':
+        '${DiaryMood.values.map((mood) => mood.name).join(', ')}. null clears.',
   },
   'tags': {
     'type': 'array',

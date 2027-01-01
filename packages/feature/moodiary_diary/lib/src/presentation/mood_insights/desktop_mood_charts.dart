@@ -75,7 +75,10 @@ class DesktopMoodCharts extends StatelessWidget {
     final legend = MHeatmapLegend(
       lessLabel: DiaryMood.awful.label(context),
       moreLabel: DiaryMood.great.label(context),
-      colors: [for (final mood in DiaryMood.values) mood.colorOf(context)],
+      colors: [
+        for (var score = 1; score <= 5; score++)
+          DiaryMood.fromScore(score)!.colorOf(context),
+      ],
     );
     final trend = section(
       year ? l10n.insights.monthlyTrend : l10n.insights.trend,

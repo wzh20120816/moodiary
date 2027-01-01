@@ -1,3 +1,4 @@
+export 'src/amap.g.dart' hide wrapResponse;
 export 'src/background_keep_alive.g.dart';
 export 'src/file_staging.g.dart';
 export 'src/html_clipboard.g.dart';

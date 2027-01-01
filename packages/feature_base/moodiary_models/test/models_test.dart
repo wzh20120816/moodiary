@@ -33,7 +33,34 @@ void main() {
     expect(Diary.empty(type: .tiptap).mood, isNull);
     expect(Diary.fromJson(d.copyWith(mood: null).toJson()).mood, isNull);
     expect(d.copyWith(mood: null).toJson()['mood'], isNull);
-    expect(DiaryMood.values.map((m) => m.score), [1, 2, 3, 4, 5]);
+    expect(DiaryMood.values.map((m) => m.code), [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+    ]);
+    expect(DiaryMood.values.map((m) => m.score), [
+      1,
+      2,
+      3,
+      4,
+      5,
+      1,
+      2,
+      2,
+      4,
+      5,
+      5,
+    ]);
+    expect(DiaryMood.fromCode(6), DiaryMood.angry);
+    expect(DiaryMood.fromScore(2), DiaryMood.bad);
   });
 
   group('DiaryWeather 展示串', () {

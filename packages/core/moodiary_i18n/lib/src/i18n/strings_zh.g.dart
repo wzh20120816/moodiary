@@ -1876,6 +1876,24 @@ class Translations$common$zh {
 	/// zh: '很棒'
 	String get moodGreat => '很棒';
 
+	/// zh: '生气'
+	String get moodAngry => '生气';
+
+	/// zh: '疲惫'
+	String get moodTired => '疲惫';
+
+	/// zh: '紧张'
+	String get moodNervous => '紧张';
+
+	/// zh: '平静'
+	String get moodCalm => '平静';
+
+	/// zh: '激动'
+	String get moodExcited => '激动';
+
+	/// zh: '感动'
+	String get moodMoved => '感动';
+
 	/// zh: '未记录'
 	String get moodUnset => '未记录';
 
@@ -2682,6 +2700,27 @@ class Translations$diary$zh {
 
 	/// zh: '高德地图需要 Key'
 	String get mapAmapNoKey => '高德地图需要 Key';
+
+	/// zh: '高德矢量地图'
+	String get mapAmapNativeTitle => '高德矢量地图';
+
+	/// zh: '在 Android 上使用高德官方 SDK；启用前需同意高德隐私权政策'
+	String get mapAmapNativeSubtitle => '在 Android 上使用高德官方 SDK；启用前需同意高德隐私权政策';
+
+	/// zh: '启用高德矢量地图？'
+	String get mapAmapConsentTitle => '启用高德矢量地图？';
+
+	/// zh: '在 Android 上显示可缩放的矢量地图，需要向高德提供设备标识等地图数据。请阅读并同意《高德地图开放平台隐私权政策》后启用；暂不启用将继续使用栅格地图。'
+	String get mapAmapConsentBody => '在 Android 上显示可缩放的矢量地图，需要向高德提供设备标识等地图数据。请阅读并同意《高德地图开放平台隐私权政策》后启用；暂不启用将继续使用栅格地图。';
+
+	/// zh: '查看高德地图隐私权政策'
+	String get mapAmapPrivacyPolicy => '查看高德地图隐私权政策';
+
+	/// zh: '同意并启用'
+	String get mapAmapEnable => '同意并启用';
+
+	/// zh: '暂不启用'
+	String get mapAmapDecline => '暂不启用';
 
 	/// zh: '地图加载失败'
 	String get mapLoadFailed => '地图加载失败';
@@ -6880,12 +6919,11 @@ class Translations$editor$toolbar$zh {
 	/// zh: '查看视频'
 	String get viewVideo => '查看视频';
 
-	/// zh: '查看图片/视频'
+	/// zh: '查看媒体'
 	String get viewMedia => '查看媒体';
 
 	/// zh: '（图片 {images}，视频 {videos}）'
-	String mediaCount({required Object images, required Object videos}) =>
-		'（图片 $images，视频 $videos）';
+	String mediaCount({required Object images, required Object videos}) => '（图片 ${images}，视频 ${videos}）';
 
 	/// zh: '原始大小'
 	String get originalSize => '原始大小';

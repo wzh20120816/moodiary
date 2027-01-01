@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,10 +9,13 @@ import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
 import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_native/moodiary_native.dart';
 import 'package:moodiary_platform/moodiary_platform.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 
+import '../map/amap_consent.dart';
+import '../map/android_amap_map.dart';
 import '../map/map_tiles.dart';
 
 const List<String> kPlaceIcons = [
@@ -215,10 +219,13 @@ class _PlaceEditorSheet extends ConsumerStatefulWidget {
 class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
   late final _controller = TextEditingController(text: widget.draft.name);
   final _map = MapController();
+  final _amap = AmapMapController();
 
   bool _edited = false;
   bool _locating = false;
   bool _mapReady = false;
+  bool _nativeMap = false;
+  double _nativeZoom = _kEditorZoom;
 
   _PlaceDraft get _draft => widget.draft;
 
@@ -266,7 +273,12 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
     final lat = _draft.latitude;
     final lon = _draft.longitude;
     if (!_mapReady || lat == null || lon == null) return;
-    _map.move(LatLng(lat, lon), math.max(_map.camera.zoom, _kEditorZoom));
+    final target = LatLng(lat, lon);
+    if (_nativeMap) {
+      _amap.move(target, math.max(_nativeZoom, _kEditorZoom));
+    } else {
+      _map.move(target, math.max(_map.camera.zoom, _kEditorZoom));
+    }
   }
 
   void _onMapReady() {
@@ -278,6 +290,14 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
     if (!hasGesture) return;
     _draft.latitude = camera.center.latitude;
     _draft.longitude = camera.center.longitude;
+    if (widget.manual) setState(() {});
+  }
+
+  void _onNativeCamera(AmapCamera camera) {
+    _nativeZoom = camera.zoom;
+    if (!camera.byGesture) return;
+    _draft.latitude = camera.latitude;
+    _draft.longitude = camera.longitude;
     if (widget.manual) setState(() {});
   }
 
@@ -346,99 +366,109 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
         ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
     final amapKey =
         ref.watch(secretKvProvider(MoodiarySecureKVs.amapKey)).value ?? '';
-    final showMap = mapAvailable(source, tiandituKey, amapKey);
+    final amapReady = ref.watch(amapAndroidAvailableProvider).value ?? false;
+    final nativeMap = source == .amap && amapReady;
+    _nativeMap = nativeMap;
+    final showMap = nativeMap || mapAvailable(source, tiandituKey, amapKey);
     final others = <Place>[
       for (final p in ref.watch(placeControllerProvider).value ?? const [])
         if (p.id != widget.existing?.id) p,
     ];
 
-    return MSheetScaffold<bool>(
-      icon: LucideIcons.mapPin,
-      title: widget.existing == null
-          ? context.l10n.diary.placeCreateTitle
-          : context.l10n.diary.placeEditTitle,
-      actions: [
-        MAction(label: context.l10n.common.cancel, role: .cancel, value: false),
-        MAction(
-          label: context.l10n.common.save,
-          role: .confirm,
-          value: true,
-          isPrimary: true,
-          busy: _locating,
-          onSubmit: _submit,
-        ),
-      ],
-      child: Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .start,
-        children: [
-          if (showMap) ...[
-            _buildMap(source!, tiandituKey, amapKey, others),
-            const SizedBox(height: 4),
-            MapAttribution(source: source, overlay: false),
-            const SizedBox(height: 16),
-          ],
-          MField(
-            controller: _controller,
-            autofocus: !showMap,
-            textInputAction: .done,
-            onChanged: (value) => setState(() {
-              _edited = true;
-              _draft.name = value;
-            }),
-            label: context.l10n.diary.placeNameLabel,
-            showClear: false,
-            errorText: _edited && _draft.name.trim().isEmpty
-                ? context.l10n.diary.placeNameEmpty
-                : null,
+    return AmapConsentPrompt(
+      enabled: source == .amap,
+      child: MSheetScaffold<bool>(
+        icon: LucideIcons.mapPin,
+        title: widget.existing == null
+            ? context.l10n.diary.placeCreateTitle
+            : context.l10n.diary.placeEditTitle,
+        actions: [
+          MAction(
+            label: context.l10n.common.cancel,
+            role: .cancel,
+            value: false,
           ),
-          const SizedBox(height: 16),
-          if (widget.manual) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _coordinates.isEmpty
-                        ? context.l10n.diary.placeCoordinateHint
-                        : _coordinates,
-                    style: theme.typography.bodySmall.textMuted.tabular,
+          MAction(
+            label: context.l10n.common.save,
+            role: .confirm,
+            value: true,
+            isPrimary: true,
+            busy: _locating,
+            onSubmit: _submit,
+          ),
+        ],
+        child: Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .start,
+          children: [
+            if (showMap) ...[
+              _buildMap(source!, tiandituKey, amapKey, others, nativeMap),
+              const SizedBox(height: 4),
+              MapAttribution(source: source, overlay: false),
+              const SizedBox(height: 16),
+            ],
+            MField(
+              controller: _controller,
+              autofocus: !showMap,
+              textInputAction: .done,
+              onChanged: (value) => setState(() {
+                _edited = true;
+                _draft.name = value;
+              }),
+              label: context.l10n.diary.placeNameLabel,
+              showClear: false,
+              errorText: _edited && _draft.name.trim().isEmpty
+                  ? context.l10n.diary.placeNameEmpty
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            if (widget.manual) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _coordinates.isEmpty
+                          ? context.l10n.diary.placeCoordinateHint
+                          : _coordinates,
+                      style: theme.typography.bodySmall.textMuted.tabular,
+                    ),
                   ),
-                ),
-                MButton(
-                  label: context.l10n.diary.placeEnterCoordinates,
-                  variant: .neutral,
-                  onPressed: _locating ? null : _enterCoordinates,
-                ),
+                  MButton(
+                    label: context.l10n.diary.placeEnterCoordinates,
+                    variant: .neutral,
+                    onPressed: _locating ? null : _enterCoordinates,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            Text(
+              context.l10n.diary.placeIconLabel,
+              style: theme.typography.labelMedium.textMuted,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final name in kPlaceIcons)
+                  _IconTile(
+                    name: name,
+                    selected: _draft.icon == name,
+                    onTap: () => setState(() => _draft.icon = name),
+                  ),
               ],
             ),
-            const SizedBox(height: 12),
-          ],
-          Text(
-            context.l10n.diary.placeIconLabel,
-            style: theme.typography.labelMedium.textMuted,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final name in kPlaceIcons)
-                _IconTile(
-                  name: name,
-                  selected: _draft.icon == name,
-                  onTap: () => setState(() => _draft.icon = name),
-                ),
+            if (!widget.manual && !showMap && widget.existing != null) ...[
+              const SizedBox(height: 12),
+              MSwitchField(
+                label: context.l10n.diary.placeRelocate,
+                value: _draft.relocate,
+                onChanged: (v) => setState(() => _draft.relocate = v),
+              ),
             ],
-          ),
-          if (!widget.manual && !showMap && widget.existing != null) ...[
-            const SizedBox(height: 12),
-            MSwitchField(
-              label: context.l10n.diary.placeRelocate,
-              value: _draft.relocate,
-              onChanged: (v) => setState(() => _draft.relocate = v),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -448,6 +478,7 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
     String tiandituKey,
     String amapKey,
     List<Place> others,
+    bool nativeMap,
   ) {
     final theme = context.theme;
     final lat = _draft.latitude;
@@ -458,61 +489,106 @@ class _PlaceEditorSheetState extends ConsumerState<_PlaceEditorSheet> {
         borderRadius: theme.containerBorderRadius(.group),
         child: Stack(
           children: [
-            FlutterMap(
-              mapController: _map,
-              options: MapOptions(
+            if (nativeMap)
+              AmapMapView(
                 initialCenter: lat != null && lon != null
                     ? LatLng(lat, lon)
                     : const LatLng(35, 105),
                 initialZoom: lat != null ? _kEditorZoom : 3,
-                minZoom: 3,
-                maxZoom: 18,
-                backgroundColor: theme.colors.fillSubtle,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                privacyAccepted: true,
+                dark: context.theme.brightness == .dark,
+                controller: _amap,
+                markers: [
+                  for (final p in others)
+                    AmapMarkerPoint(
+                      id: p.id,
+                      latitude: p.latitude,
+                      longitude: p.longitude,
+                    ),
+                ],
+                circles: [
+                  for (final p in others)
+                    AmapCircle(
+                      latitude: p.latitude,
+                      longitude: p.longitude,
+                      radius: Place.matchRadius.toDouble(),
+                      fillColor: placeIconColor(
+                        context,
+                        p.icon,
+                      ).withValues(alpha: 0.14).toARGB32(),
+                      strokeColor: placeIconColor(
+                        context,
+                        p.icon,
+                      ).withValues(alpha: 0.55).toARGB32(),
+                      strokeWidth: 1.5,
+                    ),
+                ],
+                markerSize: const Size(26, 26),
+                markerBuilder: (context, id) {
+                  final place = others.where((p) => p.id == id).firstOrNull;
+                  return place == null
+                      ? const SizedBox.shrink()
+                      : PlaceMarker(place: place);
+                },
+                onReady: _onMapReady,
+                onCamera: _onNativeCamera,
+              )
+            else
+              FlutterMap(
+                mapController: _map,
+                options: MapOptions(
+                  initialCenter: lat != null && lon != null
+                      ? LatLng(lat, lon)
+                      : const LatLng(35, 105),
+                  initialZoom: lat != null ? _kEditorZoom : 3,
+                  minZoom: 3,
+                  maxZoom: 18,
+                  backgroundColor: theme.colors.fillSubtle,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                  ),
+                  onMapReady: _onMapReady,
+                  onPositionChanged: _onPositionChanged,
                 ),
-                onMapReady: _onMapReady,
-                onPositionChanged: _onPositionChanged,
+                children: [
+                  ...mapTileLayers(
+                    source,
+                    tiandituKey: tiandituKey,
+                    amapKey: amapKey,
+                    retina: MediaQuery.devicePixelRatioOf(context) > 1,
+                  ),
+                  CircleLayer(
+                    circles: [
+                      for (final p in others)
+                        CircleMarker(
+                          point: LatLng(p.latitude, p.longitude),
+                          radius: Place.matchRadius.toDouble(),
+                          useRadiusInMeter: true,
+                          color: placeIconColor(
+                            context,
+                            p.icon,
+                          ).withValues(alpha: 0.14),
+                          borderColor: placeIconColor(
+                            context,
+                            p.icon,
+                          ).withValues(alpha: 0.55),
+                          borderStrokeWidth: 1.5,
+                        ),
+                    ],
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      for (final p in others)
+                        Marker(
+                          point: LatLng(p.latitude, p.longitude),
+                          width: 26,
+                          height: 26,
+                          child: PlaceMarker(place: p),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-              children: [
-                ...mapTileLayers(
-                  source,
-                  tiandituKey: tiandituKey,
-                  amapKey: amapKey,
-                  retina: MediaQuery.devicePixelRatioOf(context) > 1,
-                ),
-                CircleLayer(
-                  circles: [
-                    for (final p in others)
-                      CircleMarker(
-                        point: LatLng(p.latitude, p.longitude),
-                        radius: Place.matchRadius.toDouble(),
-                        useRadiusInMeter: true,
-                        color: placeIconColor(
-                          context,
-                          p.icon,
-                        ).withValues(alpha: 0.14),
-                        borderColor: placeIconColor(
-                          context,
-                          p.icon,
-                        ).withValues(alpha: 0.55),
-                        borderStrokeWidth: 1.5,
-                      ),
-                  ],
-                ),
-                MarkerLayer(
-                  markers: [
-                    for (final p in others)
-                      Marker(
-                        point: LatLng(p.latitude, p.longitude),
-                        width: 26,
-                        height: 26,
-                        child: PlaceMarker(place: p),
-                      ),
-                  ],
-                ),
-              ],
-            ),
             IgnorePointer(
               child: Center(
                 child: Transform.translate(

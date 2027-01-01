@@ -968,7 +968,7 @@ void main() {
               time: stamp.microsecondsSinceEpoch,
               lastModified: stamp.microsecondsSinceEpoch,
               show: 1,
-              moodLevel: Value(d.mood?.score),
+              moodLevel: Value(d.mood?.code),
               type: d.type,
             ),
           );
@@ -1157,6 +1157,20 @@ void main() {
     expect(await search('苹果'), isEmpty);
     await repo.insertADiary(makeDiary('d2', '香蕉'));
     expect((await search('香蕉')).map((d) => d.id), ['d2']);
+  });
+
+  test('storage codes round-trip for every mood', () async {
+    db = openDb();
+    addTearDown(db.close);
+    repo = DiaryRepository(db);
+    for (final mood in DiaryMood.values) {
+      final diary = makeDiary(
+        'mood-${mood.code}',
+        mood.name,
+      ).copyWith(mood: mood);
+      await repo.insertADiary(diary);
+      expect((await repo.getDiaryByBusinessId(diary.id))!.mood, mood);
+    }
   });
 }
 

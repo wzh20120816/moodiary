@@ -51,18 +51,14 @@ void main() {
     },
   );
 
-  test('overview includes all five levels and not recorded', () async {
+  test('overview includes every mood and not recorded', () async {
     await repo.insertDiaries([
       for (final mood in [...DiaryMood.values, null])
         Diary.empty(type: .tiptap).copyWith(mood: mood),
     ]);
     final out = await run(.getStats, {});
     for (final name in [
-      'awful',
-      'bad',
-      'okay',
-      'good',
-      'great',
+      for (final mood in DiaryMood.values) mood.name,
       'diariesWithoutMood',
     ]) {
       expect(out, contains('"$name":1'));

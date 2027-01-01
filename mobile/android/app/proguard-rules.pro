@@ -1,2 +1,8 @@
 -keep class com.tencent.mmkv.** { *; }
 -dontwarn com.tencent.mmkv.**
+-keep class com.amap.** { *; }
+-keep class com.autonavi.** { *; }
+-keep class com.loc.** { *; }
+-dontwarn com.amap.**
+-dontwarn com.autonavi.**
+-dontwarn com.loc.**

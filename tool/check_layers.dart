@@ -687,7 +687,12 @@ List<String> _checkPlatformPlugins() => [
     ),
 ]..sort();
 
-const _sharedPages = {'BootFailurePage', 'RouteErrorPage', 'MVideoPlayerPage'};
+const _sharedPages = {
+  'BootFailurePage',
+  'DiaryHistoryPage',
+  'RouteErrorPage',
+  'MVideoPlayerPage',
+};
 final _publicClass = RegExp(
   r'^(?:(?:abstract|base|final|interface|sealed) )*class ([A-Z]\w*)',
   multiLine: true,

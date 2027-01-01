@@ -105,7 +105,7 @@ abstract final class MarkdownFrontMatter {
       },
       mood:
           DiaryMood.fromName(moodName) ??
-          DiaryMood.fromScore(int.tryParse(moodName ?? '')) ??
+          DiaryMood.fromCode(int.tryParse(moodName ?? '')) ??
           legacy?.mood,
       category: _string(map['category']),
       weather: _weather(map['weather']),

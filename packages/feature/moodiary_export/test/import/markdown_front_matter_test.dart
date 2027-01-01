@@ -7,16 +7,16 @@ import 'package:moodiary_models/moodiary_models.dart';
 
 void main() {
   group('MarkdownFrontMatter.parse', () {
-    test('new names and digits 1-5, unset and legacy moods', () {
+    test('all mood names and codes, unset and legacy moods', () {
       for (final mood in DiaryMood.values) {
-        for (final value in [mood.name, '${mood.score}']) {
+        for (final value in [mood.name, '${mood.code}']) {
           expect(
             MarkdownFrontMatter.parse('---\nmood: $value\n---\n').meta.mood,
             mood,
           );
         }
       }
-      for (final value in ['neutral', 'null', '', '0', '6']) {
+      for (final value in ['neutral', 'null', '', '0', '12']) {
         expect(
           MarkdownFrontMatter.parse('---\nmood: $value\n---\n').meta.mood,
           isNull,

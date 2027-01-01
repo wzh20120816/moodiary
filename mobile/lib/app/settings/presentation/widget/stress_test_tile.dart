@@ -167,7 +167,7 @@ class _StressTestTileState extends ConsumerState<StressTestTile> {
       time: time,
       lastModified: time,
       show: true,
-      mood: DiaryMood.fromScore(rng.nextInt(DiaryMood.values.length + 1) + 1),
+      mood: DiaryMood.values[rng.nextInt(DiaryMood.values.length)],
       imageName: const [],
       audioName: const [],
       videoName: const [],

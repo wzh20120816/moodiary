@@ -51,8 +51,7 @@ class DiaryHistory {
     final rawEntries = json['entries'];
     final entries = <DiaryHistoryEntry>[
       if (rawEntries is List)
-        for (final raw in rawEntries)
-          if (DiaryHistoryEntry.fromJson(raw) case final entry?) entry,
+        for (final raw in rawEntries) ?DiaryHistoryEntry.fromJson(raw),
     ];
     return DiaryHistory(
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
@@ -112,9 +111,12 @@ abstract final class DiaryHistoryStore {
     if (entries.length > _maxEntries) {
       entries.removeRange(0, entries.length - _maxEntries);
     }
+    final createdAt = existing?.createdAt ?? createdAtOf(after.id) ?? at;
     final history = DiaryHistory(
-      createdAt: existing?.createdAt ?? createdAtOf(after.id) ?? at,
-      firstCompletedAt: existing?.firstCompletedAt ?? at,
+      createdAt: createdAt,
+      // Diaries written before change tracking have no first-save entry. Their
+      // first save happened when they were created, not at today's edit.
+      firstCompletedAt: existing?.firstCompletedAt ?? createdAt,
       entries: entries,
     );
     await _writeFile(after.id, history);
@@ -159,29 +161,49 @@ abstract final class DiaryHistoryStore {
     } else if (before.content != after.content) {
       changes.add(l10n.diary.historyFormat);
     }
-    if (_delta(before.imageName, after.imageName) case (final added, final removed)) {
+    if (_delta(before.imageName, after.imageName) case (
+      final added,
+      final removed,
+    )) {
       changes.add(l10n.diary.historyImages(added: added, removed: removed));
     }
-    if (_delta(before.videoName, after.videoName) case (final added, final removed)) {
+    if (_delta(before.videoName, after.videoName) case (
+      final added,
+      final removed,
+    )) {
       changes.add(l10n.diary.historyVideos(added: added, removed: removed));
     }
-    if (_delta(before.audioName, after.audioName) case (final added, final removed)) {
+    if (_delta(before.audioName, after.audioName) case (
+      final added,
+      final removed,
+    )) {
       changes.add(l10n.diary.historyAudio(added: added, removed: removed));
     }
-    if (_delta(before.fileName, after.fileName) case (final added, final removed)) {
-      changes.add(l10n.diary.historyAttachments(added: added, removed: removed));
+    if (_delta(before.fileName, after.fileName) case (
+      final added,
+      final removed,
+    )) {
+      changes.add(
+        l10n.diary.historyAttachments(added: added, removed: removed),
+      );
     }
     if (before.categoryId != after.categoryId) {
-      changes.add(l10n.diary.historyFieldChanged(field: l10n.editor.meta.category));
+      changes.add(
+        l10n.diary.historyFieldChanged(field: l10n.editor.meta.category),
+      );
     }
     if (before.mood != after.mood) {
       changes.add(l10n.diary.historyFieldChanged(field: l10n.editor.meta.mood));
     }
     if (before.weather != after.weather) {
-      changes.add(l10n.diary.historyFieldChanged(field: l10n.editor.meta.weather));
+      changes.add(
+        l10n.diary.historyFieldChanged(field: l10n.editor.meta.weather),
+      );
     }
     if (before.placeId != after.placeId) {
-      changes.add(l10n.diary.historyFieldChanged(field: l10n.editor.meta.place));
+      changes.add(
+        l10n.diary.historyFieldChanged(field: l10n.editor.meta.place),
+      );
     }
     if (!const SetEquality<String>().equals(
       before.tagIds.toSet(),

@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_logging/moodiary_logging.dart';
+import 'package:moodiary_platform/moodiary_platform.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 
@@ -78,6 +81,10 @@ class _MapSection extends ConsumerWidget {
     final scheme = context.theme.colors;
     final value = ref.watch(kvValueProvider(MoodiaryKVs.mapTileSource));
     final source = MapTileSource.of(value);
+    final amapConfigured = ref.watch(amapSdkConfiguredProvider).value ?? false;
+    final amapConsent = ref.watch(
+      kvValueProvider(MoodiaryKVs.amapPrivacyConsent),
+    );
     return MSliverSettingGroup(
       title: context.l10n.app.servicesMap,
       children: [
@@ -100,12 +107,19 @@ class _MapSection extends ConsumerWidget {
                 title: context.l10n.diary.mapTiandituKey,
               ),
             if (source == .amap)
-              _SecretKvTile(
-                kv: .amapKey,
-                title: context.l10n.diary.mapAmapKey,
-              ),
+              _SecretKvTile(kv: .amapKey, title: context.l10n.diary.mapAmapKey),
           ],
         ),
+        if (Platform.isAndroid && amapConfigured)
+          MListTile.switchTile(
+            leading: Icon(LucideIcons.map, color: scheme.textMuted),
+            title: context.l10n.diary.mapAmapNativeTitle,
+            subtitle: context.l10n.diary.mapAmapNativeSubtitle,
+            value: amapConsent == amapConsentAccepted,
+            onChanged: (on) => MoodiaryKVs.amapPrivacyConsent.set(
+              on ? amapConsentAccepted : amapConsentDeclined,
+            ),
+          ),
       ],
     );
   }

@@ -27,6 +27,16 @@ val releaseKeyPassword = localProperties.getProperty("keyPassword")
 val hasReleaseSigning = releaseKeystore.isFile &&
     !releaseStorePassword.isNullOrBlank() && !releaseKeyPassword.isNullOrBlank()
 
+fun configOrEnv(envName: String, propertyName: String): String =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: localProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+        ?: ""
+
+val amapApiKey = configOrEnv("AMAP_ANDROID_KEY", "amap.android.key")
+val amapDebugApiKey =
+    configOrEnv("AMAP_ANDROID_DEBUG_KEY", "amap.android.debug.key")
+        .ifBlank { amapApiKey }
+
 android {
     namespace = "cn.yooss.moodiary"
     compileSdk = 36
@@ -72,6 +82,7 @@ android {
             abiFilters.clear()
             abiFilters.add("arm64-v8a")
         }
+        manifestPlaceholders["amapApiKey"] = amapApiKey
     }
 
     packaging {
@@ -105,6 +116,7 @@ android {
             signingConfig = appSigningConfig
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            manifestPlaceholders["amapApiKey"] = amapDebugApiKey
         }
         maybeCreate("profile").apply {
             signingConfig = appSigningConfig

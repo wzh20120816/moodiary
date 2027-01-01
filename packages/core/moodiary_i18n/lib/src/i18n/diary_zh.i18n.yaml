@@ -174,6 +174,13 @@ mapTiandituNoKey: 天地图需要 Key
 mapSourceAmap: 高德地图
 mapAmapKey: 高德地图 Key
 mapAmapNoKey: 高德地图需要 Key
+mapAmapNativeTitle: 高德矢量地图
+mapAmapNativeSubtitle: 在 Android 上使用高德官方 SDK；启用前需同意高德隐私权政策
+mapAmapConsentTitle: 启用高德矢量地图？
+mapAmapConsentBody: 在 Android 上显示可缩放的矢量地图，需要向高德提供设备标识等地图数据。请阅读并同意《高德地图开放平台隐私权政策》后启用；暂不启用将继续使用栅格地图。
+mapAmapPrivacyPolicy: 查看高德地图隐私权政策
+mapAmapEnable: 同意并启用
+mapAmapDecline: 暂不启用
 mapLoadFailed: 地图加载失败
 weatherFailed: 获取天气失败，请稍后重试
 weatherFetched: '已获取天气：{weather}'

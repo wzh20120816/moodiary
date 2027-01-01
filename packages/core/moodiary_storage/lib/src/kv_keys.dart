@@ -155,6 +155,9 @@ enum MoodiaryKVs<T extends Object> {
 
   mapTileSource<String>(defaultValue: ''),
 
+  /// Empty until the user decides; then "accepted" or "declined".
+  amapPrivacyConsent<String>(defaultValue: ''),
+
   weather<List<String>>(),
 
   supportPath<String>(),

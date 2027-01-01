@@ -12,10 +12,10 @@ final toolMoodNames = [for (final mood in DiaryMood.values) mood.name];
 
 DiaryMood? toolMood(Object? value) {
   if (value is num && value.isFinite && value == value.roundToDouble()) {
-    return DiaryMood.fromScore(value.toInt());
+    return DiaryMood.fromCode(value.toInt());
   }
   if (value is! String) return null;
   final text = value.trim().toLowerCase();
   return DiaryMood.fromName(text) ??
-      DiaryMood.fromScore(int.tryParse(text) ?? 0);
+      DiaryMood.fromCode(int.tryParse(text) ?? 0);
 }

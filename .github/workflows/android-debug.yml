@@ -1,0 +1,100 @@
+name: Android Debug
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    name: Build Debug APK
+    env:
+      PUB_CACHE: ${{ github.workspace }}/.pub-cache
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install jq
+        run: sudo apt-get install -y jq
+
+      - name: Read Flutter Version
+        id: flutter_version
+        run: |
+          FLUTTER_VERSION=$(jq -r '.flutter' .fvmrc)
+          echo "flutter-version=$FLUTTER_VERSION" >> $GITHUB_ENV
+
+      - name: Set Up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.flutter-version }}
+
+      - name: Set Up Rust
+        working-directory: packages/foundation/fast_image/rust
+        run: rustup show active-toolchain
+
+      - name: Install cargo-about
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about@0.9.2
+
+      - name: Install Dependencies
+        working-directory: mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Set Up NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+          link-to-sdk: true
+
+      - name: Prepare Android signing
+        env:
+          ANDROID_KJS: ${{ secrets.ANDROID_KJS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KJS" ] || [ -z "$ANDROID_STORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Android signing secrets are required." >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$ANDROID_KJS" | base64 --decode > "$RUNNER_TEMP/moodiary-release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/moodiary-release.jks" \
+            "$ANDROID_STORE_PASSWORD" \
+            "$ANDROID_KEY_PASSWORD" > mobile/android/local.properties
+
+      - name: Build Debug APK
+        working-directory: mobile
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK: ${{ steps.ndk.outputs.ndk-path }}
+          AMAP_ANDROID_KEY: ${{ secrets.AMAP_ANDROID_KEY }}
+          AMAP_ANDROID_DEBUG_KEY: ${{ secrets.AMAP_ANDROID_DEBUG_KEY }}
+        run: flutter build apk --flavor production --debug --target-platform android-arm64
+
+      - name: Verify AMap SDK Packaging
+        run: |
+          apk=mobile/build/app/outputs/flutter-apk/app-production-debug.apk
+          unzip -l "$apk" | grep -q 'lib/arm64-v8a/libAMapSDK_MAP_v11_3_300.so' || {
+            echo 'AMap 3D map native library is missing from the debug APK.' >&2
+            exit 1
+          }
+          unzip -l "$apk" | grep -q 'assets/map_assets/' || {
+            echo 'AMap map assets are missing from the debug APK.' >&2
+            exit 1
+          }
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: mobile/build/app/outputs/flutter-apk/app-production-debug.apk

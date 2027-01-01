@@ -311,8 +311,8 @@ void main() {
             expect(scale.lessLabel, l10n.common.moodAwful);
             expect(scale.moreLabel, l10n.common.moodGreat);
             expect(scale.colors, [
-              for (final mood in DiaryMood.values)
-                palette.color(mood, theme.colors),
+              for (var score = 1; score <= 5; score++)
+                palette.color(DiaryMood.fromScore(score)!, theme.colors),
             ]);
             Future<void> tapToday() async {
               if (scope == .month) {

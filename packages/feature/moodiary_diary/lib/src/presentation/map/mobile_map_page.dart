@@ -9,6 +9,8 @@ import 'package:moodiary_components/moodiary_components.dart';
 import 'package:moodiary_data/moodiary_data.dart';
 import 'package:moodiary_i18n/moodiary_i18n.dart';
 import 'package:moodiary_models/moodiary_models.dart';
+import 'package:moodiary_native/moodiary_native.dart';
+import 'package:moodiary_platform/moodiary_platform.dart';
 import 'package:moodiary_preferences/moodiary_preferences.dart';
 import 'package:moodiary_storage/moodiary_storage.dart';
 import 'package:moodiary_utils/moodiary_utils.dart';
@@ -16,6 +18,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../place/place_editor.dart';
 import '../widget/diary_entry_tile.dart';
+import 'amap_consent.dart';
+import 'android_amap_map.dart';
 import 'footprint_widgets.dart';
 import 'map_tiles.dart';
 
@@ -72,12 +76,15 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
   final _source = MoodiaryKVs.mapTileSource.getNotifier();
 
   MapController _map = MapController();
+  final _amap = AmapMapController();
   CameraFit? _initialFit;
   bool _mapReady = false;
   bool _errorShown = false;
   bool _cardMoved = false;
   String? _selectedPlaceId;
   ({_Camera from, _Camera to})? _cameraTween;
+  LatLng? _nativeCenter;
+  double? _nativeZoom;
 
   static const _programmaticSources = {
     MapEventSource.mapController,
@@ -93,9 +100,23 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
 
   Size get _cardSize => Size(_screen.width - _kCardInset * 2, _kCardHeight);
 
-  _Camera get _current => (center: _map.camera.center, zoom: _map.camera.zoom);
+  _Camera get _current {
+    if (_usingNative && _nativeCenter != null && _nativeZoom != null) {
+      return (center: _nativeCenter!, zoom: _nativeZoom!);
+    }
+    return (center: _map.camera.center, zoom: _map.camera.zoom);
+  }
+
+  bool get _amapAvailable =>
+      ref.read(amapAndroidAvailableProvider).value ?? false;
+
+  bool get _usingNative {
+    final source = MapTileSource.of(_source.value);
+    return source == .amap && _amapAvailable;
+  }
 
   bool get _mapAvailable {
+    if (_usingNative) return true;
     final source = MapTileSource.of(_source.value);
     final tiandituKey =
         ref.read(secretKvProvider(MoodiarySecureKVs.tiandituKey)).value ?? '';
@@ -131,11 +152,22 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
   }
 
   void _onSourceChanged() {
+    _resetMap();
     setState(() => _errorShown = false);
     _collapseIfUnavailable();
   }
 
   void _onMapReady() => _mapReady = true;
+
+  void _onNativeReady() => _mapReady = true;
+
+  void _onNativeCamera(AmapCamera camera) {
+    _nativeCenter = LatLng(camera.latitude, camera.longitude);
+    _nativeZoom = camera.zoom;
+    if (!_expand.isDismissed && !_cardMoved && camera.byGesture) {
+      setState(() => _cardMoved = true);
+    }
+  }
 
   void _onTileError(TileImage tile, Object error, StackTrace? stackTrace) {
     if (_errorShown) return;
@@ -169,6 +201,11 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
 
   void _animateCamera(_Camera to, Duration duration) {
     if (!_mapReady) return;
+    if (_usingNative) {
+      _camera.stop();
+      _amap.animateTo(to.center, to.zoom, duration);
+      return;
+    }
     _cameraTween = (from: _current, to: to);
     _camera
       ..duration = duration
@@ -176,10 +213,18 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
   }
 
   _Camera _fitCamera(EdgeInsets padding, Size size) {
-    final camera = _fitOf(
-      _fps,
-      padding,
-    ).fit(_map.camera.withNonRotatedSize(size));
+    final base = _usingNative
+        ? MapCamera(
+            crs: const Epsg3857(),
+            center: _nativeCenter ?? const LatLng(0, 0),
+            zoom: _nativeZoom ?? 3,
+            rotation: 0,
+            nonRotatedSize: size,
+            minZoom: 3,
+            maxZoom: 18,
+          )
+        : _map.camera.withNonRotatedSize(size);
+    final camera = _fitOf(_fps, padding).fit(base);
     return (center: camera.center, zoom: camera.zoom);
   }
 
@@ -224,6 +269,8 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
     _mapReady = false;
     _initialFit = null;
     _cameraTween = null;
+    _nativeCenter = null;
+    _nativeZoom = null;
     _camera.stop();
     _expand.value = 0;
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
@@ -242,7 +289,7 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
     if (_mapAvailable && !_expand.isAnimating) {
       _animateCamera((
         center: placeCoordinates(fp.place),
-        zoom: math.max(_map.camera.zoom, _kFocusZoom),
+        zoom: math.max(_current.zoom, _kFocusZoom),
       ), context.theme.motion.long);
       if (_expand.isDismissed) setState(() => _cardMoved = true);
     }
@@ -263,18 +310,27 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
       _errorShown = false;
       _collapseIfUnavailable();
     });
+    ref.watch(amapAndroidAvailableProvider);
+    ref.listen(amapAndroidAvailableProvider, (_, _) {
+      _resetMap();
+      if (mounted) setState(() => _errorShown = false);
+      _collapseIfUnavailable();
+    });
     final async = ref.watch(footprintsProvider);
     final keyAsync = ref.watch(secretKvProvider(MoodiarySecureKVs.tiandituKey));
     final amapKeyAsync = ref.watch(secretKvProvider(MoodiarySecureKVs.amapKey));
-    return PopScope(
-      canPop: _expand.isDismissed,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _collapse();
-      },
-      child: MScaffold(
-        appBar: async.hasValue ? null : _appBar(context),
-        body: async.buildLoading(
-          data: (fps) => _buildBody(context, fps, keyAsync, amapKeyAsync),
+    return AmapConsentPrompt(
+      enabled: MapTileSource.of(_source.value) == .amap,
+      child: PopScope(
+        canPop: _expand.isDismissed,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _collapse();
+        },
+        child: MScaffold(
+          appBar: async.hasValue ? null : _appBar(context),
+          body: async.buildLoading(
+            data: (fps) => _buildBody(context, fps, keyAsync, amapKeyAsync),
+          ),
         ),
       ),
     );
@@ -308,7 +364,8 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
     final source = MapTileSource.of(_source.value);
     final tiandituKey = keyAsync.value ?? '';
     final amapKey = amapKeyAsync.value ?? '';
-    final hasMap = mapAvailable(source, tiandituKey, amapKey);
+    final nativeMap = source == .amap && _amapAvailable;
+    final hasMap = nativeMap || mapAvailable(source, tiandituKey, amapKey);
     final sorted = [...fps]
       ..sort((a, b) => b.stat.count.compareTo(a.stat.count));
 
@@ -331,21 +388,18 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
             ),
         ],
       ),
-      _ when !hasMap && keyAsync.hasValue && amapKeyAsync.hasValue =>
-        MapCover(
-          message: source == null
-              ? l10n.diary.mapChooseSource
-              : mapMissingKeyMessage(context, source),
-          actions: [
-            Builder(
-              builder: (buttonContext) => MButton(
-                variant: .tonal,
-                label: l10n.diary.mapSource,
-                onPressed: () => showMapSourcePicker(buttonContext),
-              ),
+      _ when !hasMap && keyAsync.hasValue && amapKeyAsync.hasValue => MapCover(
+        message: mapMissingKeyMessage(context, source),
+        actions: [
+          Builder(
+            builder: (buttonContext) => MButton(
+              variant: .tonal,
+              label: l10n.diary.mapSource,
+              onPressed: () => showMapSourcePicker(buttonContext),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
       _ => null,
     };
 
@@ -393,50 +447,53 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
     final theme = context.theme;
     final insets = MediaQuery.paddingOf(context);
     final interactive = !_expand.isAnimating;
+    final nativeMap = _usingNative;
     final map = AnnotatedRegion(
       value: systemOverlayStyleOf(Brightness.light),
-      child: FlutterMap(
-        mapController: _map,
-        options: MapOptions(
-          initialCameraFit: _initialFit ??= _fitOf(fps, const .all(36)),
-          minZoom: 3,
-          maxZoom: 18,
-          backgroundColor: theme.colors.fillSubtle,
-          interactionOptions: InteractionOptions(
-            flags: interactive
-                ? InteractiveFlag.all & ~InteractiveFlag.rotate
-                : InteractiveFlag.none,
-          ),
-          onMapReady: _onMapReady,
-          onMapEvent: _onMapEvent,
-        ),
-        children: [
-          if (source != null)
-            ...mapTileLayers(
-              source,
-              tiandituKey: tiandituKey,
-              amapKey: amapKey,
-              retina: MediaQuery.devicePixelRatioOf(context) > 1,
-              onError: _onTileError,
-            ),
-          MarkerLayer(
-            markers: [
-              for (final fp in fps)
-                Marker(
-                  point: placeCoordinates(fp.place),
-                  width: 52,
-                  height: 52,
-                  child: FootprintPin(
-                    count: fp.stat.count,
-                    color: placeIconColor(context, fp.place.icon),
-                    selected: fp.place.id == _selectedPlaceId,
-                    onTap: interactive ? () => _openPlace(fp) : null,
-                  ),
+      child: nativeMap
+          ? _buildNativeMap(context, fps, interactive)
+          : FlutterMap(
+              mapController: _map,
+              options: MapOptions(
+                initialCameraFit: _initialFit ??= _fitOf(fps, const .all(36)),
+                minZoom: 3,
+                maxZoom: 18,
+                backgroundColor: theme.colors.fillSubtle,
+                interactionOptions: InteractionOptions(
+                  flags: interactive
+                      ? InteractiveFlag.all & ~InteractiveFlag.rotate
+                      : InteractiveFlag.none,
                 ),
-            ],
-          ),
-        ],
-      ),
+                onMapReady: _onMapReady,
+                onMapEvent: _onMapEvent,
+              ),
+              children: [
+                if (source != null)
+                  ...mapTileLayers(
+                    source,
+                    tiandituKey: tiandituKey,
+                    amapKey: amapKey,
+                    retina: MediaQuery.devicePixelRatioOf(context) > 1,
+                    onError: _onTileError,
+                  ),
+                MarkerLayer(
+                  markers: [
+                    for (final fp in fps)
+                      Marker(
+                        point: placeCoordinates(fp.place),
+                        width: 52,
+                        height: 52,
+                        child: FootprintPin(
+                          count: fp.stat.count,
+                          color: placeIconColor(context, fp.place.icon),
+                          selected: fp.place.id == _selectedPlaceId,
+                          onTap: interactive ? () => _openPlace(fp) : null,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
     );
 
     return AnimatedBuilder(
@@ -487,6 +544,49 @@ class _MobileMapPageState extends ConsumerState<MobileMapPage>
           ),
         );
       },
+    );
+  }
+
+  Widget _buildNativeMap(
+    BuildContext context,
+    List<Footprint> fps,
+    bool interactive,
+  ) {
+    final theme = context.theme;
+    if (_nativeCenter == null || _nativeZoom == null) {
+      final initial = _fitCamera(const .all(36), _cardSize);
+      _nativeCenter = initial.center;
+      _nativeZoom = initial.zoom;
+    }
+    final byId = {for (final fp in fps) fp.place.id: fp};
+    return AmapMapView(
+      initialCenter: _nativeCenter!,
+      initialZoom: _nativeZoom!,
+      privacyAccepted: true,
+      dark: theme.brightness == .dark,
+      interactive: interactive,
+      controller: _amap,
+      markers: [
+        for (final fp in fps)
+          AmapMarkerPoint(
+            id: fp.place.id,
+            latitude: fp.place.latitude,
+            longitude: fp.place.longitude,
+          ),
+      ],
+      markerSize: const Size(52, 52),
+      markerBuilder: (context, id) {
+        final fp = byId[id];
+        if (fp == null) return const SizedBox.shrink();
+        return FootprintPin(
+          count: fp.stat.count,
+          color: placeIconColor(context, fp.place.icon),
+          selected: fp.place.id == _selectedPlaceId,
+          onTap: interactive ? () => _openPlace(fp) : null,
+        );
+      },
+      onReady: _onNativeReady,
+      onCamera: _onNativeCamera,
     );
   }
 }

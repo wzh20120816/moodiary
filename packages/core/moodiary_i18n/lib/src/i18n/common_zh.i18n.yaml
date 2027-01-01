@@ -49,6 +49,12 @@ moodBad: 不好
 moodOkay: 一般
 moodGood: 不错
 moodGreat: 很棒
+moodAngry: 生气
+moodTired: 疲惫
+moodNervous: 紧张
+moodCalm: 平静
+moodExcited: 激动
+moodMoved: 感动
 moodUnset: 未记录
 details: 详情
 detailsPane: 详情栏

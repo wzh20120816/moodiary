@@ -184,6 +184,13 @@ mapTiandituNoKey: Tianditu needs a key
 mapSourceAmap: AMap
 mapAmapKey: AMap key
 mapAmapNoKey: AMap needs a key
+mapAmapNativeTitle: AMap vector map
+mapAmapNativeSubtitle: Uses AMap's official SDK on Android and requires accepting AMap's privacy policy
+mapAmapConsentTitle: Enable AMap vector map?
+mapAmapConsentBody: Showing the interactive vector map on Android shares map data such as device identifiers with AMap. Enable it after reading and accepting the AMap Open Platform privacy policy. Declining keeps the raster map.
+mapAmapPrivacyPolicy: Read the AMap privacy policy
+mapAmapEnable: Agree and enable
+mapAmapDecline: Not now
 mapLoadFailed: Map failed to load
 weatherFailed: Could not fetch the weather — try again later
 weatherFetched: 'Weather: {weather}'
